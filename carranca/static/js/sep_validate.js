@@ -57,11 +57,11 @@ const isOtherValidatorVersion = params => !!params.data?.is_other_validator_vers
 // report_errors/report_warns: the header is the widest thing the column shows, sized from it.
 const { api } = CanoaAgGrid.create(Canoa.grid, {
     columns: {
-        sep_fullname: { flex: 2 },
+        sep_fullname: { flex: 2, minWidth: '12rem' },
         manager_name: { flex: 1 },
-        uploaded_at: { kind: 'iso-date', width: '10rem', wrap: true },
+        uploaded_at: { kind: 'iso-date', wrap: true },
         validated_at: {
-            kind: 'iso-datetime', width: '16rem', wrap: true,
+            kind: 'iso-datetime', wrap: true,
             colDef: { cellClassRules: { 'grid-item-changed': isChangedToday } },
         },
         validator_version: {

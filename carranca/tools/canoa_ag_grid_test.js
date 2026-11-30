@@ -70,7 +70,7 @@ test('columns: empty header is hidden, others flex 1, headers decoded', () => {
     const defs = buildColumnDefs(base);
     assert.equal(defs.length, 5);
     assert.deepEqual(defs[0], { field: 'id', headerName: '', hide: true });
-    assert.deepEqual(defs[1], { field: 'name', headerName: 'Nome', flex: 1 });
+    assert.deepEqual(defs[1], { field: 'name', headerName: 'Nome', flex: 1, minWidth: 128 });   // default 8rem
     assert.equal(defs[3].headerName, 'Operação');
 });
 test('columns: kinds, sizing and the colDef override (merged last)', () => {
@@ -107,6 +107,28 @@ test('columns: hide, a px width, unknown names and kinds', () => {
     assert.equal(defs[2].flex, undefined);   // width or flex, never both
     assert.deepEqual(warns, ['CanoaAgGrid: [nope] is not in colMeta, ignored.']);
     assert.throws(() => buildColumnDefs({ ...base, columns: { qty: { kind: 'bogus' } } }), /unknown column kind \[bogus\]/);
+});
+test('columns: a flex column has a minWidth (default 8rem, or the page\'s), a fixed one has none', () => {
+    const defs = buildColumnDefs({
+        ...base,
+        columns: { name: { flex: 2, minWidth: '14rem' }, qty: { minWidth: 100 }, done_at: { width: '16rem' } },
+    });
+    assert.equal(defs[1].minWidth, 224);
+    assert.equal(defs[2].minWidth, 100);
+    assert.equal(defs[3].minWidth, undefined);
+    assert.equal(defs[4].minWidth, 128);
+});
+test('columns: a date kind without width or flex is fixed to its text; the page\'s width or flex wins', () => {
+    const defs = buildColumnDefs({
+        ...base,
+        columns: { name: { kind: 'iso-date' }, qty: { kind: 'iso-datetime', wrap: true }, done_at: { kind: 'iso-datetime', flex: 2 } },
+    });
+    assert.equal(defs[1].width, Math.round(16 * (0.5 * 10 + 2.25)));   // 2025-12-07
+    assert.equal(defs[2].width, Math.round(16 * (0.5 * 16 + 2.25)));   // 2025-12-07 19:06
+    assert.equal(defs[2].maxWidth, defs[2].width);
+    assert.equal(defs[2].wrapHeaderText, true);
+    assert.equal(defs[3].flex, 2);
+    assert.equal(defs[3].width, undefined);
 });
 test('columns: a colMeta column that the rows do not have is left out', () => {
     const defs = buildColumnDefs({ ...base, present: new Set(['id', 'name', 'visible']) });

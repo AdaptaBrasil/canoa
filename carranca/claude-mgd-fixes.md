@@ -44,9 +44,11 @@ All four are in `main.py` / `Display.py`, one small step each, for the next batc
 ---
 ## Next jobs (agreed 2026-11-12)
 
-a. **Grid generalization review**: `static/js/canoa_grid.js`, `tools/canoa_grid_test.js` and
-   `docs/grid-generalization.md` (prototype of 2026-11-10, untracked, wired to no page). Review together,
-   decide which of the four grid scripts (`sep_grid`, `sep_mgmt`, `scm_grid`, `spd_grid`) it replaces first.
+a. **Grid module, propagate** (agreed 2026-11-30): `CanoaAgGrid` is in use on `sep_validate` (β 6.12). Next, one page
+   per step, each checked in the browser: `sep_log_grid`, `spd_grid` (first with `cargo`: the layout writes
+   `cargo`/`cargoKeys`/`colCode` into `Canoa.grid`), `scm_grid`, `sep_grid`, `received_files_mgmt`, `sep_mgmt` last.
+   Restore-row-by-code after `spd_grid`; #91 after the last one. **Before the first converted page reaches the VM:**
+   `static_route` gets a `?v=APP_VERSION`, or browsers keep the old page JS (seen 2026-11-30, a full refresh was needed).
 b. **Revalidation process, full review + merge**: `validate_process/*` shared by upload and revalidation,
    the provisional `rv_*` files merged into the shared modules (`process(modules=)`), per the plan of
    2026-11-05 (`revalidate_file.py` mirrored on `receive_file.py`, section `revalidateFile`,

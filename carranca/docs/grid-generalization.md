@@ -1,7 +1,8 @@
 # Grid generalization — one JS for all the ag-grid pages
 
-**Status 2026-11-16: version 0.2, first page converted: `sep_validate`** (same grid in the browser; the other pages are unchanged).
-Files: `static/js/canoa_ag_grid.js`, `tools/canoa_ag_grid_test.js` (14 tests, `node carranca/tools/canoa_ag_grid_test.js`), this doc.
+**Status 2026-11-30: version 0.3, first page converted: `sep_validate`**, checked in the browser (same grid). The page data
+comes in `Canoa.grid`, written by the layout; the other 7 pages are unchanged.
+Files: `static/js/canoa_ag_grid.js`, `tools/canoa_ag_grid_test.js` (17 tests, `node carranca/tools/canoa_ag_grid_test.js`), this doc.
 Version 0.1 (2026-11-10) also carried a layout language inside `colMetaInfo`, `order`, `hiddenFields`, `align` and
 `restoreCode`; dropped on 2026-11-12: no page needs them, and the code read "compiled". Add back one when a page asks for it.
 
@@ -27,11 +28,12 @@ Each fix (right-aligned numbers, `decodeHtmlEntities`, header centering) had to 
 
 ## The module: `CanoaAgGrid` (static/js/canoa_ag_grid.js)
 
-A classic script (no `import`, like the other grid files). The page keeps its globals, as today:
-`gridID`, `gridRows`, `colMeta` (`[{n, h}]`), `userLocale`; optional `cargo`, `cargoKeys`, `colCode`.
+A classic script (no `import`, like the other grid files). No globals: the page passes its data,
+`CanoaAgGrid.create(Canoa.grid, options)`. `Canoa.grid` = `{id, colMeta, rows, locale}` (`colMeta`: `[{n, h}]`),
+plus `cargo`, `cargoKeys`, `colCode` for the grids that post the active row.
 
 ```js
-const { api } = CanoaAgGrid.create({
+const { api } = CanoaAgGrid.create(Canoa.grid, {
     columns: { name: { flex: 3 }, qty: { kind: 'int' }, done_at: { kind: 'iso-datetime', width: '16rem' } },
     restoreRow: true,        // on ready, select the row cargo[cargoKeys.row_index] (the active one before an edit), else the first
     keepSelected: true,      // a row stays selected (no deselect by click)
@@ -41,12 +43,13 @@ const { api } = CanoaAgGrid.create({
 });
 ```
 
-**Columns** come from `colMeta` (the DB text `colMetaInfo`, in its order). Per column, in `columns`, by field name:
+**Columns** come from `Canoa.grid.colMeta` (the DB text `colMetaInfo`, in its order). Per column, in `columns`, by field name:
 
 | Option | Effect |
 |---|---|
 | `kind` | `text` (default), `int`, `percent`, `date`, `datetime`, `iso-date`, `iso-datetime`, `right`, `center` |
 | `flex: n` | flex size (default 1) |
+| `minWidth` | of a flex column: px or `'12rem'` (default `'8rem'`); in a narrow window the grid scrolls instead of squeezing it |
 | `width` | px, `'12rem'` or `'header'` (as wide as the header text); `wrap: true` also wraps the header |
 | `hide: true` | hidden column (a column with an empty header in `colMetaInfo` is hidden anyway) |
 | `colDef` | ag-grid column definition merged **last**: it can override anything (the escape hatch) |
@@ -55,6 +58,10 @@ Rules built in:
 - Headers go through `decodeHtmlEntities` (the DOM is used only if the text has an `&` and a `;`).
 - A `colMeta` column that the rows do not have is left out (eg `user_curr` of `sep_grid`, not sent to non-power users).
 - A name in `columns` that is not in `colMeta` is reported in the console (a typo is noticed).
+- A date kind (`date`, `datetime`, `iso-date`, `iso-datetime`) without `width` or `flex` is fixed to its text:
+  the length of a sample date formatted by the kind itself (eg 16 chars for `iso-datetime`), so no page sets it.
+- A flex column never shrinks below its `minWidth`: only the flex columns give way in a narrow window
+  (the fixed ones keep their width), without a floor they were squeezed to nothing.
 - Never calls `sizeColumnsToFit()`: only `flex` or `width`, never both mixed (ag-grid docs say they fight).
 - The row selection syntax lives in one function, `selectionOptions()`: issue #91 becomes a one-place change.
 
@@ -62,12 +69,12 @@ Rules built in:
 
 `sep_log_grid.js` (about 45 lines → 5):
 ```js
-CanoaAgGrid.create({ keepSelected: true, columns: { done_at: { kind: 'datetime', flex: 2 } } });
+CanoaAgGrid.create(Canoa.grid, { keepSelected: true, columns: { done_at: { kind: 'datetime', flex: 2 } } });
 ```
 
 `spd_grid.js`:
 ```js
-CanoaAgGrid.create({
+CanoaAgGrid.create(Canoa.grid, {
     restoreRow: true,
     columns: {
         id: { hide: true }, spd_name: { flex: 4 }, layer_name: { flex: 2 }, layer_crs: { flex: 2 },
@@ -78,11 +85,11 @@ CanoaAgGrid.create({
 
 `sep_validate.js` (the common part; `onSelectionChanged` and the cell classes stay):
 ```js
-CanoaAgGrid.create({
+CanoaAgGrid.create(Canoa.grid, {
     columns: {
         sep_fullname: { flex: 2 }, manager_name: { flex: 1 },
-        uploaded_at: { kind: 'iso-date', width: '10rem', wrap: true },
-        validated_at: { kind: 'iso-datetime', width: '16rem', wrap: true, colDef: { cellClassRules: { 'grid-item-changed': isChangedToday } } },
+        uploaded_at: { kind: 'iso-date', wrap: true },
+        validated_at: { kind: 'iso-datetime', wrap: true, colDef: { cellClassRules: { 'grid-item-changed': isChangedToday } } },
         validator_version: { width: '10rem', wrap: true, colDef: { cellClassRules: { 'grid-item-attention': isOtherValidatorVersion } } },
         report_errors: { kind: 'int', width: 'header' }, report_warns: { kind: 'int', width: 'header' },
     },
@@ -92,7 +99,7 @@ CanoaAgGrid.create({
 
 `sep_grid.js` (the icon and the button are the exception, in `onActiveRow`):
 ```js
-CanoaAgGrid.create({
+CanoaAgGrid.create(Canoa.grid, {
     restoreRow: true,
     columns: { id: { hide: true }, icon_file_name: { hide: true }, scm_name: { flex: 3 }, name: { flex: 3 },
                user_curr: { flex: 3 }, spd_name: { flex: 3 }, visible: { kind: 'center', flex: 1 } },
@@ -137,11 +144,13 @@ Canoa.grid = {
 
 - **One reader.** Only `CanoaAgGrid.create()` reads them: the `typeof cargo !== 'undefined'` checks and the matching
   `var` lines of `ts-check.js` go away.
-- **Order.** First on `sep_validate` (converted, still with the globals), before a second grid adopts the module:
-  the other pages are then converted once, straight to the final shape.
-- **Layout.** `grid.html.j2` can write the common four only after the last page is converted (a page not converted
-  still reads the globals); until then each converted page writes its own `Canoa.grid`.
-  Page-only values (eg `validatorReady`) stay in the page.
+- **Order.** `sep_validate` was converted straight to the final shape (2026-11-16, checked in the browser 2026-11-30);
+  the other pages follow, one at a time.
+- **Layout, opt-in.** `layouts/grid.html.j2` writes `Canoa.grid` and loads `canoa_ag_grid.js` only when the page's Python
+  passes `grid_rows` (instead of `grid_data`); the pages not converted are untouched. `cargo`, `cargoKeys` and `colCode`
+  are not written yet: they are added to the layout with the first edit grid that is converted.
+- `validatorReady` was removed: `is_other_validator_version` (from `sep_validate.py`) already marks no row when the
+  current validator version is unknown.
 
 ## Open questions
 
@@ -153,9 +162,10 @@ Canoa.grid = {
   the new object syntax must be checked against the version that is loaded before changing it (#91).
 - **Row restored by id, not by index.** After an edit the grid selects `cargo[row_index]`; no Python route sends the edited
   row's code yet (`grid_init_row` is never passed). When one does, add a `restoreCode` option (0.1 had one) and
-  look the row up by its code.
-- **Column widths.** Set in the page's `columns` option; nothing is measured, nothing comes from the DB. Decision 2026-11-10:
-  leave it as is, see it in real use. Ideas for later: a default width per `kind`, ag-grid's `autoSizeStrategy`
-  (check it against the version that is loaded).
+  look the row up by its code. Agreed 2026-11-16 as the next step: the server finds the row (`sep_validate`: by `sep_id`,
+  since `id` changes after a revalidation) and the layout carries it in `Canoa.grid`.
+- **Column widths.** Set in the page's `columns` option, nothing comes from the DB. Since 2026-11-30 the date kinds
+  size themselves (rule above). Cell content is not measured: free text uses `flex` + `minWidth`; ag-grid's
+  `autoSizeStrategy` stays an idea (check it against the version that is loaded).
 - **Python side.** Not touched: `js_ui_dictionary` already gives every grid its `colMeta`. A shared Python helper for the
   row preparation (`to_code`, ISO dates) is a possible next step, after the JS.

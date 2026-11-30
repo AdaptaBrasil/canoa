@@ -119,28 +119,55 @@ const CanoaAgGrid = (() => {
         }
     }
 
-    // flex n (default 1), or a fixed width: px, '12rem' or 'header' (as wide as the header text, in rem).
+    // minWidth of a flex column: in a narrow window only the flex columns shrink (the fixed ones keep their width),
+    // without a floor they get squeezed to nothing; with it, ag-grid shows a horizontal scrollbar instead.
+    const DEFAULT_FLEX_MIN_WIDTH = '8rem';
+
+    // Width by kind: a date kind always shows a text of the same length (10 chars `2025-12-07`, 16 chars
+    // `2025-12-07 19:06`, the locale ones as the locale writes them), so its column is fixed to that text.
+    // The length comes from formatting a sample date with the kind's own formatter, nothing hard-coded per kind.
+    const SAMPLE_DATE = new Date(2026, 11, 28, 22, 58, 58);   // two-digit day, month, hour, min, sec: the longest
+    const CHAR_REM = 0.5;    // average width of a cell character (digits, '-', ':'), in rem
+    const CELL_PAD_REM = 2.25;   // ag-grid's cell padding, both sides, plus a small margin
+    const DATE_KINDS = ['date', 'datetime', 'iso-date', 'iso-datetime'];
+
+    /**
+     * @param {string} kind
+     * @param {string} locale
+     * @returns {number} the length of the kind's text, 0 for a kind of variable length
+     */
+    function kindChars(kind, locale) {
+        return DATE_KINDS.includes(kind) ? formatters(locale)[kind](SAMPLE_DATE).length : 0;
+    }
+
+    // flex n (default 1, with a minWidth, default 8rem), or a fixed width: px, '12rem' or 'header' (as wide as
+    // the header text, in rem). Without flex or width, a date kind is fixed to its text (`kindChars`).
     // `wrap` lets a header longer than its (narrow) column break into two lines.
     /**
-     * @param {{flex?: number, width?: number | string, wrap?: boolean}} spec
+     * @param {{flex?: number, width?: number | string, minWidth?: number | string, wrap?: boolean}} spec
      * @param {string} headerName
      * @param {number} remPx the root font size, in px
+     * @param {number} [chars] the length of the kind's text, 0 for a kind of variable length
      * @returns {Record<string, any>}
      */
-    function sizing(spec, headerName, remPx) {
+    function sizing(spec, headerName, remPx, chars = 0) {
+        /** @param {number | string} size  px, '12rem' or 'header' */
+        const toPx = size => {
+            if (size === 'header') { return Math.round(remPx * headerName.length); }
+            if (typeof size === 'string' && size.endsWith('rem')) { return Math.round(remPx * parseFloat(size)); }
+            return Number(size);
+        };
         /** @type {Record<string, any>} */
         const def = {};
-        if (spec.width === undefined) {
+        if (spec.width === undefined && spec.flex === undefined && chars > 0) {
+            const px = Math.round(remPx * (CHAR_REM * chars + CELL_PAD_REM));
+            def.width = px;
+            def.maxWidth = px;
+        } else if (spec.width === undefined) {
             def.flex = spec.flex ?? 1;
+            def.minWidth = toPx(spec.minWidth ?? DEFAULT_FLEX_MIN_WIDTH);
         } else {
-            let px;
-            if (spec.width === 'header') {
-                px = Math.round(remPx * headerName.length);
-            } else if (typeof spec.width === 'string' && spec.width.endsWith('rem')) {
-                px = Math.round(remPx * parseFloat(spec.width));
-            } else {
-                px = Number(spec.width);
-            }
+            const px = toPx(spec.width);
             def.width = px;
             def.maxWidth = px;
         }
@@ -152,7 +179,7 @@ const CanoaAgGrid = (() => {
     }
 
     // ag-grid's columnDefs from colMeta (the DB text colMetaInfo, in its order). A column with an empty header is hidden.
-    // `columns`: the page's decisions, by field name: { kind, flex, width, wrap, hide, colDef };
+    // `columns`: the page's decisions, by field name: { kind, flex, minWidth, width, wrap, hide, colDef };
     //     colDef is an ag-grid column definition merged last, it can override anything (the escape hatch).
     // `present`: the fields the rows have; a colMeta column the rows do not have is left out
     //     (eg `user_curr` of sep_grid, not sent to non-power users).
@@ -183,11 +210,12 @@ const CanoaAgGrid = (() => {
                 defs.push({ field: n, headerName, hide: true, ...spec.colDef });
                 continue;
             }
+            const kind = spec.kind ?? 'text';
             defs.push({
                 field: n,
                 headerName,
-                ...kindDef(spec.kind ?? 'text', p.userLocale),
-                ...sizing(spec, headerName, p.remPx),
+                ...kindDef(kind, p.userLocale),
+                ...sizing(spec, headerName, p.remPx, kindChars(kind, p.userLocale)),
                 ...spec.colDef,
             });
         }

@@ -23,6 +23,7 @@ from .types_helper import Jinja_Rendered, Flask_Response
 from ..common.UIDBTexts import UIDBTexts
 from ..config.BaseConfig import BaseConfig
 from ..common.UITextsKeys import UITextsKeys
+from ..common.app_constants import APP_VERSION
 from .ui_db_texts_manager import init_ui_db_texts
 from ..common.app_error_assistant import ModuleErrorCode
 
@@ -75,8 +76,14 @@ def public_route(page: str, **params) -> str:
     return _route(base_route_public, page, **params)
 
 
+# Cache busting: `?v=6.12` (APP_VERSION without the β, URL-safe) makes each version a new URL, so after a deploy
+# the browser fetches the new js/css instead of keeping its cached copy (without it a full refresh was needed,
+# 2026-11-30). Within one version the browser still caches; a change to a static file is deployed with a version bump.
+_static_version = APP_VERSION.replace("β", "").strip()
+
+
 def static_route(filename: str) -> str:
-    return url_for(base_route_static, filename=filename)
+    return url_for(base_route_static, filename=filename, v=_static_version)
 
 
 def login_route() -> str:

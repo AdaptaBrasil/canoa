@@ -44,8 +44,8 @@ All four are in `main.py` / `Display.py`, one small step each, for the next batc
 ---
 ## Next jobs (agreed 2026-11-12)
 
-a. **Grid module, propagate** (agreed 2026-11-30): `CanoaAgGrid` is in use on `sep_validate` (β 6.12). Next, one page
-   per step, each checked in the browser: `sep_log_grid`, `spd_grid` (first with `cargo`: the layout writes
+a. **Grid module, propagate** (agreed 2026-11-30): `CanoaAgGrid` is in use on `sep_validate` (β 6.12) and `sep_log_grid`
+   (β 6.14). Next, one page per step, each checked in the browser: `spd_grid` (first with `cargo`: the layout writes
    `cargo`/`cargoKeys`/`colCode` into `Canoa.grid`), `scm_grid`, `sep_grid`, `received_files_mgmt`, `sep_mgmt` last.
    Restore-row-by-code after `spd_grid`; #91 after the last one. Static files carry `?v=<APP_VERSION>` since β 6.13
    (`static_route`): a changed js/css reaches the browsers with the version bump.

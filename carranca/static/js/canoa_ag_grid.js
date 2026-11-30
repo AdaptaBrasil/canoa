@@ -80,7 +80,13 @@ const CanoaAgGrid = (() => {
             'int': value => (value == null ? '' : Number(value).toLocaleString(locale)),
             'percent': value => (value == null ? '' : `${Math.round(value)}%`),
             'date': value => (value ? toDate(value).toLocaleDateString(locale) : ''),
-            'datetime': value => (value ? toDate(value).toLocaleString(locale) : ''),
+            // date and hh:mm (no seconds, as iso-datetime) joined by a space: toLocaleString puts a comma
+            // between them (pt-BR "18/08/2026, 11:34:23")
+            'datetime': value => {
+                if (!value) { return ''; }
+                const d = toDate(value);
+                return `${d.toLocaleDateString(locale)} ${d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}`;
+            },
             'iso-date': isoDate,
             'iso-datetime': isoDateTime,
         };

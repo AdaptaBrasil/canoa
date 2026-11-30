@@ -53,7 +53,7 @@ test('int, percent, date, datetime', () => {
     assert.equal(f.percent(undefined), '');
     assert.equal(f.date(new Date(2026, 10, 7)), '07/11/2026');
     assert.equal(f.date(''), '');
-    assert.match(f.datetime(new Date(2026, 10, 7, 20, 22)), /^07\/11\/2026,? 20:22/);
+    assert.equal(f.datetime(new Date(2026, 10, 7, 20, 22, 59)), '07/11/2026 20:22');   // a space, no comma, no seconds
 });
 
 // -- buildColumnDefs ---------------------------------------------------------------------------------------

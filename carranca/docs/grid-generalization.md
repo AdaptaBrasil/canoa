@@ -1,7 +1,7 @@
 # Grid generalization — one JS for all the ag-grid pages
 
-**Status 2026-11-30: version 0.3, first page converted: `sep_validate`**, checked in the browser (same grid). The page data
-comes in `Canoa.grid`, written by the layout; the other 7 pages are unchanged.
+**Status 2026-11-30: version 0.3, pages converted: `sep_validate` and `sep_log_grid`**, checked in the browser. The page
+data comes in `Canoa.grid`, written by the layout; the other 6 pages are unchanged.
 Files: `static/js/canoa_ag_grid.js`, `tools/canoa_ag_grid_test.js` (17 tests, `node carranca/tools/canoa_ag_grid_test.js`), this doc.
 Version 0.1 (2026-11-10) also carried a layout language inside `colMetaInfo`, `order`, `hiddenFields`, `align` and
 `restoreCode`; dropped on 2026-11-12: no page needs them, and the code read "compiled". Add back one when a page asks for it.
@@ -47,7 +47,7 @@ const { api } = CanoaAgGrid.create(Canoa.grid, {
 
 | Option | Effect |
 |---|---|
-| `kind` | `text` (default), `int`, `percent`, `date`, `datetime`, `iso-date`, `iso-datetime`, `right`, `center` |
+| `kind` | `text` (default), `int`, `percent`, `date`, `datetime`, `iso-date`, `iso-datetime`, `right`, `center`; the date-times show `hh:mm`, no seconds (`datetime` pt-BR: `18/08/2026 11:34`, no comma) |
 | `flex: n` | flex size (default 1) |
 | `minWidth` | of a flex column: px or `'12rem'` (default `'8rem'`); in a narrow window the grid scrolls instead of squeezing it |
 | `width` | px, `'12rem'` or `'header'` (as wide as the header text); `wrap: true` also wraps the header |
@@ -67,9 +67,9 @@ Rules built in:
 
 ## Each grid, with the module
 
-`sep_log_grid.js` (about 45 lines → 5):
+`sep_log_grid.js` (converted 2026-11-30, 38 lines → 4):
 ```js
-CanoaAgGrid.create(Canoa.grid, { keepSelected: true, columns: { done_at: { kind: 'datetime', flex: 2 } } });
+CanoaAgGrid.create(Canoa.grid, { keepSelected: true, columns: { done_at: { kind: 'datetime' } } });
 ```
 
 `spd_grid.js`:
@@ -151,6 +151,12 @@ Canoa.grid = {
   are not written yet: they are added to the layout with the first edit grid that is converted.
 - `validatorReady` was removed: `is_other_validator_version` (from `sep_validate.py`) already marks no row when the
   current validator version is unknown.
+
+## Decided 2026-11-30: the column's behavior lives in the page's JS
+
+`kind`, width and `colDef` are set in the page's `columns` option, not in the DB text `colMetaInfo`. They are tied to
+code (the formatter, the cell classes, what Python sends, eg ISO dates from `to_iso_dt`); the DB holds what users read:
+the column list, order and headers. Sorting uses the raw value, so a date column sorts right whatever its display.
 
 ## Open questions
 

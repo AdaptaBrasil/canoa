@@ -85,13 +85,14 @@ def get_sep_log_grid(sep_code: str, from_page: str = "sep_grid") -> Jinja_Render
         task_code += 1  # 7
         jHtml = process_template(
             tmpl_ffn,
-            log_data=log_data.to_list(),
+            grid_rows=log_data.to_list(),  # `grid_rows`: layouts/grid.html.j2 writes the grid's data as `Canoa.grid`
             **ui_db_texts.data(),
             **js_ui_dict,
         )
 
     except JumpOut:
-        jHtml = process_template(tmpl_ffn, **ui_db_texts.data())
+        # empty grid under the message, as before: without `grid_rows` the layout would not load canoa_ag_grid.js
+        jHtml = process_template(tmpl_ffn, grid_rows=[], **ui_db_texts.data())
 
     except Exception as e:
         jHtml = get_ups_jHtml("gridException", ui_db_texts, task_code, e)

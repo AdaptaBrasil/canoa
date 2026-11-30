@@ -65,6 +65,7 @@ class Fuse:
             raise ValueError(f"Unknown {env_name} '{app_mode}'. Select one of: [{valid_modes}].")
 
         self.app_mode: str = selected_mode
+        args.app_mode = selected_mode  # Args printed below shows the mode in use, not `null` when it came from the env
 
 
 # ---------------------------------------------------------------------------- #

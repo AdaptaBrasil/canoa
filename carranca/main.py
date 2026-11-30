@@ -70,10 +70,11 @@ sidekick.display.info("The app is ready to run!")
 
 
 if sidekick.config.APP_DISPLAY_DEBUG_MSG:
+    import json
     from .public.debug_info import get_debug_info
 
-    di = get_debug_info(app, sidekick.config)
-    sidekick.display.debug("\n".join(f"{name}: {value}" for name, value in di))
+    di = get_debug_info(app, sidekick.config)  # {section: {name: value}}
+    sidekick.display.debug("\n" + json.dumps(di, indent=3, ensure_ascii=False))
 
 # Tell everybody how quick we are
 dv_name = ValidateProcessConfig().dv_app.ui_name
@@ -89,19 +90,22 @@ sidekick.display.info(f"{APP_NAME} version {APP_VERSION} is now ready for the jo
 sidekick.display.debug(f"It took {elapsed:,.0f} ms to create and initialize it.")
 
 # printed messages ;—)
+_k = sidekick.display.Kind
+elapsed_from = sidekick.display.elapsed_from  # set_elapsed_output(True) alone restarts the clock: keep it to resume
 try:
-    _k = sidekick.display.Kind
-    sidekick.display.set_elapsed_output(False)
-    info = ""  # _k.USER,
+    sidekick.display.set_elapsed_output(False)  # the pieces below carry no elapsed time, only the line that joins them
+    counts = []  # _k.USER,
     for k in [_k.INFO, _k.WARN, _k.ERROR, _k.DEBUG, _k.FATAL]:
-        info += (sidekick.display.print(k, str(sidekick.occurrences(k)), "", True, True) or "") + ", "
+        # just_return: the piece is built, not printed; a kind not displayed (eg DEBUG with debug off) returns None
+        if text := sidekick.display.print(k, str(sidekick.occurrences(k)), "", True, True):
+            counts.append(text)
 
-    sidekick.display.set_elapsed_output(True)
-    sidekick.display.info("Messages printed:  " + info.strip(", "))
+    sidekick.display.set_elapsed_output(True, elapsed_from)
+    sidekick.display.info("Messages printed:  " + ", ".join(counts))
     if (i := sidekick.occurrences(_k.ERROR)) > 1:
         sidekick.display.error(f"Attention: {i} errors occurred during initialization.")
 finally:
-    sidekick.display.set_elapsed_output(True)
+    sidekick.display.set_elapsed_output(True, elapsed_from)
     sidekick.display.restart_occurrences()
 
 
@@ -120,6 +124,6 @@ if __name__ == "__main__":
 else:
     reloader = "on" if is_running_from_reloader() else "off"
     sidekick.display.info(f"Started by `flask run` (debug={app_debug}, reloader={reloader}).")
-    sidekick.display.info("Configured by environment variables: on the server, `.vscode/launch.json` in VS Code.")
+    sidekick.display.info("Configured by environment variables: `rema.sh` + `canoa_env_vars.txt` on the server, `.vscode/launch.json` in VS Code.")
 
 # eof

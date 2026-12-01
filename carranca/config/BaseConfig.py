@@ -171,8 +171,9 @@ class BaseConfig(Config):
         --------------------------
     """
     SQLALCHEMY_DATABASE_URI = ""  # from os_environment
-    SQLALCHEMY_DATABASE_URI_REMOVE_PW_REGEX = r":[^@]+@"
-    SQLALCHEMY_DATABASE_URI_REPLACE_PW_STR = ":*******@"
+    # only the password, after the user: postgresql://canoa:*******@host (`\1` = "//user")
+    SQLALCHEMY_DATABASE_URI_REMOVE_PW_REGEX = r"(//[^:/@]*):[^@]*@"
+    SQLALCHEMY_DATABASE_URI_REPLACE_PW_STR = r"\1:*******@"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     """ Log to file configuration

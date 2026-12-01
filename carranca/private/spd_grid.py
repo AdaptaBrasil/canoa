@@ -24,7 +24,7 @@ from ..helpers.db_records.DBRecords import DBRecords
 from ..models.private.spatial_data_file import SpatialDataFile
 
 
-def get_spd_grid() -> Jinja_Rendered:
+def get_spd_grid(active_code: str = "") -> Jinja_Rendered:
 
     def _spd_data_fetch(col_names: List[str]) -> DBRecords:
         spd_usr_rows = SpatialDataFile.get_rows(col_names)
@@ -61,8 +61,9 @@ def get_spd_grid() -> Jinja_Rendered:
         task_code += 1  # 6
         jHtml = process_template(
             tmpl_ffn,
-            spd_rows=spd_rows,
+            grid_rows=spd_rows,  # `grid_rows`: layouts/grid.html.j2 writes the grid's data as `Canoa.grid`
             cargo_keys=class_to_dict(UiActResponseKeys),
+            grid_active_code=active_code,  # the row the grid starts on (eg back from [Editar])
             fi=fi.with_icon("spd"),
             user_is_pw=False,
             **ui_db_texts.data(),

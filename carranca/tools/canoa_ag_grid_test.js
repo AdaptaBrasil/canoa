@@ -18,7 +18,7 @@ const testAsync = async (name, fn) => { await fn(); count++; console.log('  ok  
 
 const fakeDoc = {
     createElement: () => ({
-        set innerHTML(v) { this._v = v.replace('&ccedil;', 'ç').replace('&atilde;', 'ã'); },
+        set innerHTML(v) { this._v = v.replace('&ccedil;', 'ç').replace('&atilde;', 'ã').replace('&iacute;', 'í'); },
         get value() { return this._v; },
     }),
 };
@@ -130,14 +130,31 @@ test('columns: a date kind without width or flex is fixed to its text; the page\
     assert.equal(defs[3].flex, 2);
     assert.equal(defs[3].width, undefined);
 });
+test('columns: a bool is centered and fixed to its header, or to `false` if the header is shorter', () => {
+    const defs = buildColumnDefs({
+        ...base,
+        columns: { visible: { kind: 'bool' }, name: { kind: 'bool' }, qty: { kind: 'bool', width: '9rem' } },
+    });
+    const visible = defs[4];   // header "Visível" (decoded), 7 chars
+    assert.equal(visible.headerClass, 'grd-header-center');
+    assert.equal(visible.width, Math.round(16 * (0.5 * 7 + 2.25)));
+    assert.equal(visible.maxWidth, visible.width);
+    assert.equal(visible.flex, undefined);
+    assert.equal(defs[1].width, Math.round(16 * (0.5 * 5 + 2.25)));   // "Nome" is shorter than "false"
+    assert.equal(defs[2].width, 9 * 16);   // the page's width wins
+});
 test('columns: a colMeta column that the rows do not have is left out', () => {
     const defs = buildColumnDefs({ ...base, present: new Set(['id', 'name', 'visible']) });
     assert.deepEqual(defs.map(d => d.field), ['id', 'name', 'visible']);
     assert.equal(buildColumnDefs({ ...base, present: null }).length, 5);   // no rows: all of them
 });
 test('selection options: the one place of the syntax', () => {
-    assert.deepEqual(selectionOptions(false), { rowSelection: 'single' });
-    assert.deepEqual(selectionOptions(true), { rowSelection: 'single', suppressRowDeselection: true });
+    assert.deepEqual(selectionOptions(false), {
+        rowSelection: { mode: 'singleRow', checkboxes: false, enableClickSelection: true },
+    });
+    assert.deepEqual(selectionOptions(true), {
+        rowSelection: { mode: 'singleRow', checkboxes: false, enableClickSelection: 'enableSelection' },
+    });
 });
 
 // -- create (fake agGrid and document) -----------------------------------------------------------------------
@@ -145,7 +162,13 @@ const fakeGrid = () => {
     const rows = [0, 1, 2].map(i => ({
         rowIndex: i, data: { id: `code${i}` }, selected: false, setSelected(v) { this.selected = v; },
     }));
-    return { rows, api: { getDisplayedRowAtIndex: i => rows[i] ?? null } };
+    const api = {
+        visible: null,  // the last ensureIndexVisible
+        getDisplayedRowAtIndex: i => rows[i] ?? null,
+        forEachNodeAfterFilterAndSort: fn => rows.forEach(fn),
+        ensureIndexVisible(i, position) { this.visible = [i, position]; },
+    };
+    return { rows, api };
 };
 // the browser's own globals (fakes); the data of the grid is not a global, it is the first argument of create()
 const setBrowser = () => {
@@ -181,8 +204,8 @@ const newData = () => ({
         });
         assert.deepEqual(api, { fake: true });
         assert.equal(created.el.id, 'ag-grid-id');
-        assert.equal(created.options.rowSelection, 'single');
-        assert.equal(created.options.suppressRowDeselection, true);
+        assert.equal(created.options.rowSelection.mode, 'singleRow');
+        assert.equal(created.options.rowSelection.enableClickSelection, 'enableSelection');
         assert.equal(created.options.columnDefs.length, 5);
 
         const { rows, api: fakeApi } = fakeGrid();
@@ -237,6 +260,39 @@ const newData = () => ({
         await new Promise(r => setTimeout(r, 50));
         assert.equal(rows[0].selected, true);
         assert.equal(ready, true);
+    });
+
+    await testAsync('create: restoreRow starts on the row of activeCode (by code, not by the cargo index) and shows it', async () => {
+        setBrowser();
+        const data = newData();
+        data.activeCode = 'code2';  // cargo.row_index is 1: the code wins
+        const { cargo } = data;
+        CanoaAgGrid.create(data, { restoreRow: true });
+        const { rows, api: fakeApi } = fakeGrid();
+        created.options.onGridReady({ api: fakeApi });
+        await new Promise(r => setTimeout(r, 50));
+        assert.equal(rows[2].selected, true);
+        assert.equal(rows[1].selected, false);
+        assert.deepEqual(fakeApi.visible, [2, 'middle']);
+        assert.deepEqual(cargo, { row_index: 2, code: 'code2' });
+    });
+    await testAsync('create: an activeCode that is not in the grid (eg deleted) falls back to the cargo index', async () => {
+        setBrowser();
+        const data = newData();
+        data.activeCode = 'gone';
+        CanoaAgGrid.create(data, { restoreRow: true });
+        const { rows, api: fakeApi } = fakeGrid();
+        created.options.onGridReady({ api: fakeApi });
+        await new Promise(r => setTimeout(r, 50));
+        assert.equal(rows[1].selected, true);
+    });
+    test('startRow: no rows, no row; a code is compared as text (a number id)', () => {
+        const empty = { getDisplayedRowAtIndex: () => null, forEachNodeAfterFilterAndSort: () => { } };
+        assert.equal(CanoaAgGrid.startRow(empty, { activeCode: 'x', colCode: 'id' }, 0), null);
+        const rows = [{ rowIndex: 0, data: { id: 7 } }, { rowIndex: 1, data: { id: 8 } }];
+        const api = { getDisplayedRowAtIndex: i => rows[i], forEachNodeAfterFilterAndSort: fn => rows.forEach(fn) };
+        assert.equal(CanoaAgGrid.startRow(api, { activeCode: '8', colCode: 'id' }, 0), rows[1]);
+        assert.equal(CanoaAgGrid.startRow(api, { activeCode: '', colCode: 'id' }, 0), rows[0]);
     });
 
     console.log(`\n${count} tests passed`);

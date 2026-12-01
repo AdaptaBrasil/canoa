@@ -10,7 +10,7 @@
 -- Equipe da Canoa -- 2026
 -- mgd 2026-10-24
 -- cSpell:ignore secsuccess secerror receivefile receivefilesubmit_error uploadfilesuccess revalidatefilesuccess revalidatedfile
--- cSpell:ignore spdgrid sepvalidate formtitle grdbtnvalidateone estrat gicos uploadedfile revalidatefile uploadfileerror uploadfilezip uploadfileemail receivefileexception receivefileadmit
+-- cSpell:ignore aboutapp documentbody faciliar submter spdgrid sepvalidate formtitle grdbtnvalidateone estrat gicos uploadedfile revalidatefile uploadfileerror uploadfilezip uploadfileemail receivefileexception receivefileadmit
 
 set search_path to canoa_dev;  -- ⚠️ canoa_dev for testing, canoa for production; same name in `expected` below
 
@@ -344,6 +344,29 @@ update ui_items itm
   from ui_sections sec
  where sec.id = itm.id_section and sec.name_lower = 'passwordrecovery'
    and itm.text ~ '(\s|&nbsp;)abra(-|&#8209;)o';
+
+-- ============================================================================
+-- 2026-12-01 aboutApp: the version line is an h5, closer to its line (hr) -- the whole header is
+-- replaced, whatever its state (h4 of 6.07, or older without dv_version), so production gets it too
+-- ============================================================================
+
+update ui_items itm
+   set text = regexp_replace(itm.text, '<h[45][^>]*>Vers&atilde;o.*?</h[45]>(\s*<hr[^>]*>)?',
+       '<h5 class="mb-1">Vers&atilde;o <span class="code-text">{{app_version}}</span>, DB <span class="code-text">{{db_version}}</span>, '
+       || 'Validador <span class="code-text">{{dv_version}}</span></h5><hr class="mt-2">')
+  from ui_sections sec
+ where sec.id = itm.id_section and sec.name_lower = 'aboutapp'
+   and itm.name_lower = 'documentbody' and itm.text not like '%<h5 class="mb-1">%';
+
+-- aboutApp 1st paragraph (from 6.07, re-added: production may still have it): typos ("faciliar", "submter"),
+-- HTML entities instead of accents, the link's blank. Only where the typo is still there.
+update ui_items itm
+   set text = regexp_replace(itm.text, '<p>Interface Web para faciliar.*?</p>',
+       '<p>Interface Web para facilitar ao usu&aacute;rio submeter arquivos &agrave; valida&ccedil;&atilde;o no '
+       || '<a href="https://github.com/AdaptaBrasil/data_validate">Adapta Parser</a>.</p>')
+  from ui_sections sec
+ where sec.id = itm.id_section and sec.name_lower = 'aboutapp'
+   and itm.name_lower = 'documentbody' and itm.text like '%<p>Interface Web para faciliar%';
 
 -- ============================================================================
 -- db_version 5.14.0 for app 6.03 (idempotent: only once per DB)

@@ -87,9 +87,11 @@ def sep_mgmt() -> str:
 
         jHtml = process_template(
             tmpl_ffn,
-            sep_data=sep_data.to_list(),
+            grid_rows=sep_data.to_list(),  # `grid_rows`: layouts/grid.html.j2 writes the grid's data as `Canoa.grid`
             user_list=user_list,
-            cargo_keys=class_to_dict(CargoKeys),
+            # `save_keys`, not `cargo_keys`: the layout's cargo is for the grids that post their active row
+            save_keys=class_to_dict(CargoKeys),
+            grid_cols=class_to_dict(SepMgmtGridCols),  # sep_mgmt.js finds its columns by name
             **ui_db_texts.data(),
             **js_ui_dict,
         )

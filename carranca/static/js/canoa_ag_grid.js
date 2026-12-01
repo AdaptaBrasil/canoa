@@ -1,8 +1,8 @@
 /**
  * @preserve
  * canoa_ag_grid.js
- * version 0.3
- * 2026.11.10 -- 2026.11.16
+ * version 0.4
+ * 2026.11.10 -- 2026.12.01
  * Miguel Gastelumendi -- mgd + Anthropic Claude
  *
  * The common part of the ag-grid pages (sep_grid.js, scm_grid.js, spd_grid.js, sep_log_grid.js, sep_validate.js,
@@ -95,7 +95,7 @@ const CanoaAgGrid = (() => {
     //-------------
     // == Columns
     // The ag-grid definition of a kind of column:
-    //     text (default) | int | percent | date | datetime | iso-date | iso-datetime | right | center
+    //     text (default) | int | percent | date | datetime | iso-date | iso-datetime | bool | right | center
     /**
      * @param {string} kind
      * @param {string} locale
@@ -117,6 +117,7 @@ const CanoaAgGrid = (() => {
                 return { valueFormatter: params => format(params.value) };
             case 'right':
                 return { type: 'rightAligned' };
+            case 'bool':  // centered, and narrow: see kindChars
             case 'center':
                 // canoa.css: .grd-header-center .ag-header-cell-label { justify-content: center; }
                 return { headerClass: 'grd-header-center', cellStyle: { display: 'flex', justifyContent: 'center' } };
@@ -136,18 +137,22 @@ const CanoaAgGrid = (() => {
     const CHAR_REM = 0.5;    // average width of a cell character (digits, '-', ':'), in rem
     const CELL_PAD_REM = 2.25;   // ag-grid's cell padding, both sides, plus a small margin
     const DATE_KINDS = ['date', 'datetime', 'iso-date', 'iso-datetime'];
+    // A bool shows `true`/`false`: its header is (almost always) the widest text, the column is fixed to it
+    const BOOL_TEXT = 'false';
 
     /**
      * @param {string} kind
      * @param {string} locale
+     * @param {string} [headerName]
      * @returns {number} the length of the kind's text, 0 for a kind of variable length
      */
-    function kindChars(kind, locale) {
+    function kindChars(kind, locale, headerName = '') {
+        if (kind === 'bool') { return Math.max(headerName.length, BOOL_TEXT.length); }
         return DATE_KINDS.includes(kind) ? formatters(locale)[kind](SAMPLE_DATE).length : 0;
     }
 
     // flex n (default 1, with a minWidth, default 8rem), or a fixed width: px, '12rem' or 'header' (as wide as
-    // the header text, in rem). Without flex or width, a date kind is fixed to its text (`kindChars`).
+    // the header text, in rem). Without flex or width, a date or bool kind is fixed to its text (`kindChars`).
     // `wrap` lets a header longer than its (narrow) column break into two lines.
     /**
      * @param {{flex?: number, width?: number | string, minWidth?: number | string, wrap?: boolean}} spec
@@ -221,7 +226,7 @@ const CanoaAgGrid = (() => {
                 field: n,
                 headerName,
                 ...kindDef(kind, p.userLocale),
-                ...sizing(spec, headerName, p.remPx, kindChars(kind, p.userLocale)),
+                ...sizing(spec, headerName, p.remPx, kindChars(kind, p.userLocale, headerName)),
                 ...spec.colDef,
             });
         }
@@ -230,14 +235,39 @@ const CanoaAgGrid = (() => {
 
     //-------------
     // == Selection
-    // The one place of the row selection syntax (issue #91: the string form is deprecated since ag-grid 32.2;
-    // change it here, after checking the version that is loaded, and every grid follows).
+    // The one place of the row selection syntax (issue #91): the object form of ag-grid 32.2+, the string form
+    // ('single' + suppressRowDeselection) is deprecated. Checked against the version pinned in includes/grid-header.html.j2.
+    // A click selects the row (no checkbox column); with keepSelected, a Ctrl+click does not deselect it.
     /** @param {boolean} keepSelected a row stays selected (no deselect by click) */
     function selectionOptions(keepSelected) {
-        /** @type {Record<string, any>} */
-        const def = { rowSelection: 'single' };
-        if (keepSelected) { def.suppressRowDeselection = true; }
-        return def;
+        return {
+            rowSelection: {
+                mode: 'singleRow',
+                checkboxes: false,
+                enableClickSelection: keepSelected ? 'enableSelection' : true,
+            },
+        };
+    }
+
+    //-------------
+    // == Start row
+    // The row the grid starts on: the one whose code is `data.activeCode` (eg back from [Editar], the server sends it),
+    // by code and not by index, so a row that moved (sorted, inserted) is still found; else the row at `rowIndex`.
+    /**
+     * @param {any} api ag-grid's api
+     * @param {{activeCode?: string, colCode?: string}} data
+     * @param {number} rowIndex the fallback
+     * @returns {any} the row node, null if the grid has no rows
+     */
+    function startRow(api, data, rowIndex) {
+        let found = null;
+        if (data.activeCode && data.colCode !== undefined) {
+            const code = String(data.activeCode);
+            api.forEachNodeAfterFilterAndSort((/** @type {any} */ node) => {
+                if (!found && String(node.data?.[data.colCode]) === code) { found = node; }
+            });
+        }
+        return found ?? api.getDisplayedRowAtIndex(rowIndex);
     }
 
     //-------------
@@ -245,11 +275,12 @@ const CanoaAgGrid = (() => {
     /**
      * @param {{
      *   id: string, colMeta: {n: string, h: string}[], rows: any[], locale: string,
-     *   cargo?: Record<string, any> | null, cargoKeys?: Record<string, string>, colCode?: string
+     *   cargo?: Record<string, any> | null, cargoKeys?: Record<string, string>, colCode?: string, activeCode?: string
      * }} data
      *   the data of the grid, what the server sent (the layout writes it as `Canoa.grid`):
      *   id: of the grid's element;  colMeta: the columns, name and header;  rows;  locale: of the user
      *   cargo, cargoKeys, colCode: only the grids that post the active row (eg to edit it)
+     *   activeCode: the code of the row to start on (restoreRow), see startRow
      * @param {{
      *   columns?: Record<string, any>, keepSelected?: boolean, restoreRow?: boolean,
      *   onActiveRow?: (row: any, rowIndex: number) => void, onReady?: (params: any) => void,
@@ -258,7 +289,7 @@ const CanoaAgGrid = (() => {
      *   the page's decisions:
      *   columns: the page's column decisions, see buildColumnDefs
      *   keepSelected: a row stays selected (no deselect by click)
-     *   restoreRow: on ready, select the row `cargo[cargoKeys.row_index]` (the active one before an edit), else the first
+     *   restoreRow: on ready, select (and scroll to) the row `data.activeCode`, else `cargo[cargoKeys.row_index]`, else the first
      *   onActiveRow: the page's own reaction to a new active row (an exception, eg icon, buttons)
      *   onReady: after the row was restored (eg set the focus on a cell)
      *   gridOptions: ag-grid options merged last (an exception, eg onSelectionChanged)
@@ -299,10 +330,14 @@ const CanoaAgGrid = (() => {
         if (options.restoreRow || options.onReady) {
             gridOptions.onGridReady = (params) => {
                 if (options.restoreRow) {
-                    const rowIndex = cargo ? (cargo[keys.row_index] ?? 0) : 0;
-                    const row = params.api.getDisplayedRowAtIndex(rowIndex);
+                    const row = startRow(params.api, data, cargo ? (cargo[keys.row_index] ?? 0) : 0);
                     if (row) {
-                        setTimeout(() => { row.setSelected(true); activate(row, row.rowIndex); }, 20);
+                        setTimeout(() => {
+                            // in the middle of the view, with rows around it: the user may have scrolled it out of sight before [Ver log], [Editar]...
+                            params.api.ensureIndexVisible(row.rowIndex, 'middle');
+                            row.setSelected(true);
+                            activate(row, row.rowIndex);
+                        }, 20);
                     }
                 }
                 if (options.onReady) { options.onReady(params); }
@@ -323,7 +358,7 @@ const CanoaAgGrid = (() => {
         return { api, gridOptions, activate };
     }
 
-    return { create, buildColumnDefs, decodeHtmlEntities, formatters, isoDate, isoDateTime, selectionOptions };
+    return { create, buildColumnDefs, decodeHtmlEntities, formatters, isoDate, isoDateTime, selectionOptions, startRow };
 })();
 
 // only in node: carranca/tools/canoa_ag_grid_test.js

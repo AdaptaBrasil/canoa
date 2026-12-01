@@ -20,7 +20,7 @@ from ..common.app_error_assistant import ModuleErrorCode, AppStumbled, HTTP_Stat
 from ..models.private.schema_grid import SchemaGrid
 
 
-def get_scm_grid() -> Jinja_Rendered:
+def get_scm_grid(active_code: str = "") -> Jinja_Rendered:
 
     jHtml, is_get, ui_db_texts, task_code = init_response_vars(ModuleErrorCode.SCM_GRID)
     try:
@@ -51,8 +51,9 @@ def get_scm_grid() -> Jinja_Rendered:
         task_code += 1  # 5
         jHtml = process_template(
             tmpl_ffn,
-            scm_data=scm_data.to_list(),
+            grid_rows=scm_data.to_list(),  # `grid_rows`: layouts/grid.html.j2 writes the grid's data as `Canoa.grid`
             cargo_keys=class_to_dict(UiActResponseKeys),
+            grid_active_code=active_code,  # the row the grid starts on (eg back from [Editar])
             fi=fi.with_icon("scm"),
             **ui_db_texts.data(),
             **js_ui_dict,

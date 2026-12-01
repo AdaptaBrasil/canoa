@@ -186,7 +186,7 @@ def grid_route(code: str, editor_name: str, download: Call_Args, show_grid: Call
     if jHtmlError:
         jHtmlOrResp = jHtmlError
     elif uiact_rsp and uiact_rsp.code == UiActResponseProxy.show:
-        jHtmlOrResp = show_grid()
+        jHtmlOrResp = show_grid(uiact_rsp.active_code)  # the row to start on, "" = the first
     elif uiact_rsp:
 
         def _goto(item_code: str) -> Flask_Response:

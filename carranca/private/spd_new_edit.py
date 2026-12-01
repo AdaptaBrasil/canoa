@@ -271,8 +271,9 @@ def spd_new_or_edit(data: str) -> Route_Response:
 
     if action is not None:  # called from sep_grid
         # TODO use: window.history.back() in JavaScript.
-        # TODO selected Row, ix=row_index)
-        process_on_end = private_route("spd_grid", code=UiActResponseProxy.show)
+        # back to the grid on this row (save or close); an insert has no code yet, the grid starts on the first row
+        active_code = "" if code == UiActResponseProxy.add else code
+        process_on_end = private_route("spd_grid", code=UiActResponseProxy().show_on(active_code))
         form_on_close = {UITextsKeys.Action.dlg_close: process_on_end}
     else:  # standard routine
         code = data

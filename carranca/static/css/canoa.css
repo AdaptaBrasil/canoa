@@ -237,6 +237,11 @@ input[type="password"]::-ms-reveal {
     /* initial  */
 }
 
+/* centered header of a `center` kind column (canoa_ag_grid.js kindDef) */
+.grd-header-center .ag-header-cell-label {
+    justify-content: center;
+}
+
 /* ============================================
  *  carranca\templates\layouts\grid.html.j2
  * ============================================ */

@@ -11,14 +11,18 @@ Each file's CRC32 at time of fix is tracked in `claude-certificate.txt`, the tam
 ---
 ## Next jobs (agreed 2026-11-12)
 
-a. **Grid module, propagate** (agreed 2026-11-30): `CanoaAgGrid` is in use on `sep_validate` (β 6.12) and `sep_log_grid`
-   (β 6.14). Next, one page per step, each checked in the browser: `spd_grid` (first with `cargo`: the layout writes
-   `cargo`/`cargoKeys`/`colCode` into `Canoa.grid`), `scm_grid`, `sep_grid`, `received_files_mgmt`, `sep_mgmt` last.
-   Restore-row-by-code after `spd_grid`; #91 after the last one. Static files carry `?v=<APP_VERSION>` since β 6.13
-   (`static_route`): a changed js/css reaches the browsers with the version bump.
+a. **Grid module** — DONE β 6.17 (2026-12-01): all 7 grids on `CanoaAgGrid`, restore-row-by-code, `bool` kind,
+   #91 (ag-grid pinned to 36.3.0, object selection syntax), all browser-checked; see `docs/grid-generalization.md`.
+   Left: `sep_validate` restores by code too (it posts to itself; the server finds the row by `sep_id`).
 b. **Revalidation process, full review + merge**: `validate_process/*` shared by upload and revalidation,
    the provisional `rv_*` files merged into the shared modules (`process(modules=)`), per the plan of
    2026-11-05 (`revalidate_file.py` mirrored on `receive_file.py`, section `revalidateFile`,
    `REVALIDATE_FILE = 1100`). Review first, merge second.
+c. **README.md, rewrite** (asked 2026-12-01): the repo's front page on GitHub, now that Mauro runs Canoa.
+   Scope to agree first (eg what Canoa is, setup on Windows/Linux, validator launchers `run_validate.*` /
+   `run_fake_validate.*`, deploy, links to `carranca/docs/`).
+d. **Menu items into ui_items** (noted 2026-12-01): `includes/navigator.html.j2` hardcodes 21 menu items and 23
+   `title` tooltips (only the headers come from the DB, `app_menu('menuHeaders')`), against "all UI text lives in the DB".
+   Same mechanism, a new section (eg `menuItems`), HTML entities; the rows go in `update_canoa.sql`.
 
 ---

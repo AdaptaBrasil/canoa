@@ -70,7 +70,7 @@ def get_sep_log_grid(sep_code: str, from_page: str = "sep_grid") -> Jinja_Render
             goto_cargo = json.dumps(
                 {
                     UiActResponseKeys.action: UiActResponseKeys.unknown,
-                    UiActResponseKeys.code: UiActResponseProxy.show,
+                    UiActResponseKeys.code: UiActResponseProxy().show_on(sep_code),  # back on this SEP's row
                     UiActResponseKeys.row_index: 0,
                 }
             )

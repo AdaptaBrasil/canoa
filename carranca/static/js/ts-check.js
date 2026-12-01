@@ -13,6 +13,10 @@
 var gridID;
 /** @type {string} */
 var iconID;
+/** @type {string} sep_grid: the dialog's icon */
+var iconId;
+/** @type {string} sep_grid: the [Baixar] button */
+var btnDownloadId;
 /** @type {string} */
 var formID;
 /** @type {string} */
@@ -28,6 +32,8 @@ var colIconUrl;
 var colUserNew;
 /** @type {string} */
 var colUserCurr;
+/** @type {Record<string, string>} sep_mgmt: the column names (keys_values.py SepMgmtGridCols) */
+var gridCols;
 /** @type {string} */
 var colCode;
 /** @type {string} */

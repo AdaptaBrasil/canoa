@@ -1,8 +1,11 @@
 # Grid generalization — one JS for all the ag-grid pages
 
-**Status 2026-11-30: version 0.3, pages converted: `sep_validate` and `sep_log_grid`**, checked in the browser. The page
-data comes in `Canoa.grid`, written by the layout; the other 6 pages are unchanged.
-Files: `static/js/canoa_ag_grid.js`, `tools/canoa_ag_grid_test.js` (17 tests, `node carranca/tools/canoa_ag_grid_test.js`), this doc.
+**Status 2026-12-01: version 0.4, all 7 grid pages converted and checked in the browser**: `sep_validate`, `sep_log_grid`
+(2026-11-30), `spd_grid`, `scm_grid`, `sep_grid`, `received_files_mgmt`, `sep_mgmt` (2026-12-01). The page data comes in
+`Canoa.grid`, written by the layout. Since 0.4: the row is restored **by code** (`activeCode`, see "Row restored by code"
+below) and scrolled to the middle of the view, a `bool` kind (centered, fixed to its header), ag-grid is pinned (36.3.0)
+and the selection uses the object syntax (#91). The export page (`scm_export_ui_display`) is not a grid page: only its selection syntax was updated.
+Files: `static/js/canoa_ag_grid.js`, `tools/canoa_ag_grid_test.js` (20 tests, `node carranca/tools/canoa_ag_grid_test.js`), this doc.
 Version 0.1 (2026-11-10) also carried a layout language inside `colMetaInfo`, `order`, `hiddenFields`, `align` and
 `restoreCode`; dropped on 2026-11-12: no page needs them, and the code read "compiled". Add back one when a page asks for it.
 
@@ -35,7 +38,7 @@ plus `cargo`, `cargoKeys`, `colCode` for the grids that post the active row.
 ```js
 const { api } = CanoaAgGrid.create(Canoa.grid, {
     columns: { name: { flex: 3 }, qty: { kind: 'int' }, done_at: { kind: 'iso-datetime', width: '16rem' } },
-    restoreRow: true,        // on ready, select the row cargo[cargoKeys.row_index] (the active one before an edit), else the first
+    restoreRow: true,        // on ready, select the row Canoa.grid.activeCode, else cargo[cargoKeys.row_index], else the first
     keepSelected: true,      // a row stays selected (no deselect by click)
     onActiveRow: (row, ix) => { ... },  // the page's own reaction to a new active row
     onReady: params => { ... },         // after the row was restored
@@ -164,12 +167,20 @@ the column list, order and headers. Sorting uses the raw value, so a date column
   If the DB order is not the one wanted, fix the DB text (an `order` option existed in 0.1; add it back if a text can't change).
 - **Hidden columns.** A column hides when its header is empty or with `hide: true`. Check each `colMetaInfo` for the id/icon columns:
   a non-empty header there needs `hide: true`.
-- **ag-grid version.** It is loaded unpinned from the CDN (`grid-header.html.j2:14`). `selectionOptions()` still uses the string syntax;
-  the new object syntax must be checked against the version that is loaded before changing it (#91).
-- **Row restored by id, not by index.** After an edit the grid selects `cargo[row_index]`; no Python route sends the edited
-  row's code yet (`grid_init_row` is never passed). When one does, add a `restoreCode` option (0.1 had one) and
-  look the row up by its code. Agreed 2026-11-16 as the next step: the server finds the row (`sep_validate`: by `sep_id`,
-  since `id` changes after a revalidation) and the layout carries it in `Canoa.grid`.
+- **ag-grid version.** Pinned 2026-12-01 to 36.3.0 (`includes/grid-header.html.j2`), the version the grids were checked with.
+  `selectionOptions()` uses the object syntax (`mode: 'singleRow'`, `enableClickSelection`), #91. Before raising the
+  pinned version, check the selection and the column options against its release notes.
+- **`sep_validate` restore.** It posts to itself (not through `grid_route`), so it still starts on the first row. The server
+  would find the row by `sep_id` (the `id` changes after a successful revalidation) and pass `grid_active_code`.
+
+## Row restored by code (0.4, 2026-12-01)
+
+An editor or a page that returns to a grid sends `<grid>/!@@_<code>` (`UiActResponseProxy().show_on(code)`), in the URL or
+inside the JSON cargo (`sep_log_grid`'s [Voltar]). `UiActResponse` reads it back as `code = show` + `active_code`;
+`grid_route` calls `show_grid(active_code)`; the grid's `get_*_grid(active_code)` passes `grid_active_code`; the layout
+writes `Canoa.grid.activeCode`; `restoreRow` looks the row up by `colCode` (`startRow`), scrolls to it and selects it.
+Not found (eg the row is gone) → the `cargo` index → the first row. An insert returns without a code (first row).
+Wired: `spd_new_edit`, `scm_new_edit`, `sep_new_edit` and `sep_log_grid` → `sep_grid`.
 - **Column widths.** Set in the page's `columns` option, nothing comes from the DB. Since 2026-11-30 the date kinds
   size themselves (rule above). Cell content is not measured: free text uses `flex` + `minWidth`; ag-grid's
   `autoSizeStrategy` stays an idea (check it against the version that is loaded).

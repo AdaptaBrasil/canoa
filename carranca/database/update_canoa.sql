@@ -6,13 +6,16 @@
 -- Unqualified names in the views are bound to it at creation time.
 -- Run the whole script (DBeaver: Alt+X), not statement by statement.
 -- Idempotent: it can run again on a DB that already has (part of) it.
+-- Jinja placeholders in a text: write them [[name]] and wrap the text in replace(replace(.., '[[', '{{'), ']]', '}}');
+-- DBeaver takes a literal {{name}} for a parameter to bind, and binding it overwrites the placeholder.
 --
 -- Equipe da Canoa -- 2026
 -- mgd 2026-10-24
 -- cSpell:ignore secsuccess secerror receivefile receivefilesubmit_error uploadfilesuccess revalidatefilesuccess revalidatedfile
--- cSpell:ignore aboutapp documentbody faciliar submter spdgrid sepvalidate formtitle grdbtnvalidateone estrat gicos uploadedfile revalidatefile uploadfileerror uploadfilezip uploadfileemail receivefileexception receivefileadmit
+-- cSpell:ignore aboutapp documentbody faciliar submter regclass spdgrid sepvalidate formtitle grdbtnvalidateone estrat gicos uploadedfile revalidatefile uploadfileerror uploadfilezip uploadfileemail receivefileexception receivefileadmit
 
 set search_path to canoa_dev;  -- ⚠️ canoa_dev for testing, canoa for production; same name in `expected` below
+set canoa.app_version to '6.18';  -- ⚠️ the app version of this deploy: db_updates gets it, the check after commit compares it
 
 begin;
 
@@ -22,10 +25,15 @@ declare
   expected constant text := 'canoa_dev';  -- ⚠️ same name as the set search_path line
 begin
   if current_schema() is distinct from expected then
-    raise exception 'update_canoa.sql: wrong schema [%], expected [%]', current_schema(), expected;
+    raise exception 'update_canoa.sql: ERROR wrong schema [%], expected [%]. Nothing was applied (rollback).', current_schema(), expected;
+  end if;
+  -- pre-check: what the script needs, before it changes anything
+  if to_regclass('db_updates') is null then
+    raise exception 'update_canoa.sql: ERROR table [db_updates] is missing in schema [%]. Nothing was applied (rollback).', current_schema();
   end if;
   raise notice 'START db [%] schema [%] version [%]', current_database(), current_schema(),
                (select number from db_version order by id desc limit 1);
+  raise notice 'Success ends with a SUCCESS line. If the script stops with an ERROR, nothing was applied (rollback).';
 end $$;
 
 -- ============================================================================
@@ -308,7 +316,7 @@ on conflict do nothing;
 
 insert into ui_items (id_section, name, text, description)
 select sec.id, 'formTitleValidator',
-       'com o Validador <span class="code-text"><i>v</i> {{dv_version()}}</span>',
+       replace(replace('com o Validador <span class="code-text"><i>v</i> [[dv_version()]]</span>', '[[', '{{'), ']]', '}}'),
        'sep_validate.py: appended to formTitle'
   from ui_sections sec
  where sec.name_lower = 'sepvalidate'
@@ -352,8 +360,9 @@ update ui_items itm
 
 update ui_items itm
    set text = regexp_replace(itm.text, '<h[45][^>]*>Vers&atilde;o.*?</h[45]>(\s*<hr[^>]*>)?',
-       '<h5 class="mb-1">Vers&atilde;o <span class="code-text">{{app_version}}</span>, DB <span class="code-text">{{db_version}}</span>, '
-       || 'Validador <span class="code-text">{{dv_version}}</span></h5><hr class="mt-2">')
+       replace(replace(
+         '<h5 class="mb-1">Vers&atilde;o <span class="code-text">[[app_version]]</span>, DB <span class="code-text">[[db_version]]</span>, '
+         || 'Validador <span class="code-text">[[dv_version]]</span></h5><hr class="mt-2">', '[[', '{{'), ']]', '}}'))
   from ui_sections sec
  where sec.id = itm.id_section and sec.name_lower = 'aboutapp'
    and itm.name_lower = 'documentbody' and itm.text not like '%<h5 class="mb-1">%';
@@ -380,14 +389,34 @@ select '5.14.0', '6.03',
 
 -- ============================================================================
 -- db_updates: one row per run of this script (table created by hand, 2026-11-12).
--- Bump app_version and last_change (date of the newest section above) with each deploy.
+-- With each deploy: bump `canoa.app_version` at the top, and last_change (date of the newest section above) here.
 -- ============================================================================
 
 insert into db_updates (app_version, last_change, notes)
-values ('6.10', '2026-11-11', 'spdGrid.noRecord, passwordRecovery abra-o; 5.14.0 row if missing');
-
-do $$ begin raise notice 'END schema [%] version [%]', current_schema(), (select number from db_version order by id desc limit 1); end $$;
+values (current_setting('canoa.app_version'), '2026-12-01',
+        'aboutApp h5 + hr (any prior state), 6.07 first-paragraph typo fix; 5.14.0 row if missing');
 
 commit;
+
+-- ============================================================================
+-- check, after the commit: the newest db_updates row must be this run's. When the transaction failed
+-- (rolled back), the row is missing and this says so -- if the client still runs it after the error.
+-- ============================================================================
+
+do $$
+declare
+  expected constant text := current_setting('canoa.app_version');
+  found text;
+  found_at timestamptz;
+begin
+  select app_version, applied_at into found, found_at from db_updates order by id desc limit 1;
+  -- recent too: an older row of the same version (a former run) must not pass for this one
+  if found is distinct from expected or found_at < now() - interval '10 minutes' then
+    raise exception 'update_canoa.sql: ERROR newest db_updates row is [%] from [%], expected [%] from now. The update was NOT applied (rollback).',
+                    found, found_at, expected;
+  end if;
+  raise notice 'SUCCESS update_canoa.sql applied: schema [%] version [%], db_updates.app_version [%]', current_schema(),
+               (select number from db_version order by id desc limit 1), found;
+end $$;
 
 -- eof

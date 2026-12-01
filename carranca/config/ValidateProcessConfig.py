@@ -44,6 +44,8 @@ class ValidateProcessConfig:
     _debug_process = None  # None -> set by param debug (see flag_debug)
     # ⚠️ True ONLY while testing/merging process.py & rv_process.py: modules may skip checks (eg rv_check size & crc32)
     VALIDATE_PROCESS_DEBUGGING = False
+    # ⚠️ True to run run_fake_validate.* (dev without data_validate); ignored outside debug, so never in production
+    USE_FAKE_VALIDATOR = True
 
     class SpdDataExport(IntEnum):
         NONE = 0
@@ -59,8 +61,9 @@ class ValidateProcessConfig:
         # send noto data_validate full
         # export Spatial data to data_validate full content of spatial_data_files.file_data:json | only values:[{field: value}]
         self.spd_data_export = self.SpdDataExport.ATTRIBUTES
+        use_fake_validator = debug and ValidateProcessConfig.USE_FAKE_VALIDATOR
         self.dv_app = DataValidateApp(
-            batch="run_validate." + ("bat" if OS_IS_WINDOWS else "sh"),  # TODO: OS_IS_LINUX
+            batch=("run_fake_validate." if use_fake_validator else "run_validate.") + ("bat" if OS_IS_WINDOWS else "sh"),  # TODO: OS_IS_LINUX
             folder="data_validate",  # ./<common_folder>/<folder>/python main.py
             ui_name="data_validate",  # user interface name
             flags="--no-spellchecker" if OS_IS_WINDOWS else "",  # any needed flags

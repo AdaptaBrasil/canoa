@@ -87,17 +87,15 @@ def file_must_exist(file_full_name: str, source_full_name: str, replace_if_newer
             return True
         elif not source_exists:
             return False
-        elif not done:
-            shutil.copyfile(source_full_name, file_full_name)
-        elif is_first_param_newer(source_full_name, file_full_name):
-            os.remove(file_full_name)
-            shutil.copyfile(source_full_name, file_full_name)
-            shutil.copystat(source_full_name, file_full_name)
+        elif is_first_param_newer(source_full_name, file_full_name) or not done:
+            if done:
+                os.remove(file_full_name)
+            shutil.copy2(source_full_name, file_full_name)  # content and mode: a launcher .sh keeps its +x
 
     except OSError as e:
         from ..common.app_context_vars import sidekick
 
-        sidekick.display.error(f"Error {('replacing' if done else 'copying file')} [{source_full_name}] to [{file_full_name}]: {e}')")
+        sidekick.display.error(f"Error {('replacing' if done else 'copying file')} [{source_full_name}] to [{file_full_name}]: {e}")
     finally:
         done = path.isfile(file_full_name)
     return done

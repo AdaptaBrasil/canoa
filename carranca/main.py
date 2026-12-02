@@ -79,7 +79,7 @@ if sidekick.config.APP_DISPLAY_DEBUG_MSG:
 # Tell everybody how quick we are
 dv_name = ValidateProcessConfig().dv_app.ui_name
 if global_dv_info.ready:
-    sidekick.display.info(f"{dv_name} version {global_dv_info.version} was found.")
+    pass  # the lookup thread has already displayed the version and its read time (dv_version_helper)
 elif global_dv_info.reading:
     sidekick.display.warn(f"{dv_name} version is still being read, see the log.")
 else:
@@ -124,6 +124,8 @@ if __name__ == "__main__":
 else:
     reloader = "on" if is_running_from_reloader() else "off"
     sidekick.display.info(f"Started by `flask run` (debug={app_debug}, reloader={reloader}).")
-    sidekick.display.info("Configured by environment variables: `rema.sh` + `canoa_env_vars.txt` on the server, `.vscode/launch.json` in VS Code.")
+    sidekick.display.info(
+        "Configured by environment variables: `rema.sh` + `canoa_env_vars.txt` on the server, `.vscode/launch.json` in VS Code."
+    )
 
 # eof

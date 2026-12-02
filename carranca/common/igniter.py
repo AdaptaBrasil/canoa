@@ -365,8 +365,7 @@ def ignite_app(app_name: str, flask_app_name: str, start_at: float) -> Tuple[Sid
 
     fuse.display.print(
         (Display.Kind.INFO if warns + errors == 0 else (Display.Kind.WARN if errors == 0 else Display.Kind.ERROR)),
-        f"[{__name__}] module completed with {errors} error{'' if errors == 1 else 's'} and {warns} warning{'' if warns == 1 else 's'}."
-        f" {dv_app.ui_name} version: {global_dv_info.version}.",
+        f"[{__name__}] module completed with {errors} error{'' if errors == 1 else 's'} and {warns} warning{'' if warns == 1 else 's'}.",
     )
     mute_display_after_init = fuse.args.display_mute_after_init
 

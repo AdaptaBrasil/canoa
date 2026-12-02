@@ -1,0 +1,290 @@
+{# ------------------------------------
+./includes/menu.html.j2
+--------------------------------
+The menu header
+
+Used by:
+./layouts/base.html.j2
+
+mgd
+
+TODO Selected menu class-> active
+
+Brand: Jinja vars app_brand / app_brand_alert (set in carranca/__init__.py from app_brand / app_mismatch_schema):
+  Red = the app mode does not fit the schema. Debugging is not part of it
+  (debug on the production schema only logs a warning).
+  | App mode (APP_MODE)   | Schema    | Navbar             | Why                                     |
+  |-----------------------|-----------|--------------------|-----------------------------------------|
+  | Production            | canoa     | Canoa              | Expected                                |
+  | Production            | canoa_dev | canoa_dev   (red)  | Alert! running on the development DB    |
+  | Development, Stage    | canoa_dev | canoa_dev          | Expected                                |
+  | Development, Stage    | canoa     | Canoa       (red)  | Alert! running on the live data DB      |
+
+  To check/fix a mismatch:
+    CANOA_SQLALCHEMY_DATABASE_URI  changes the current schema (its search_path)
+    CANOA_APP_MODE                 changes the application mode
+  If CANOA_APP_MODE is not set, the mode is selected by debugging (CANOA_DEBUG, or --app_debug):
+  debugging -> Development, otherwise Production. So a run with neither set is Production, and
+  on a copy (canoa_dev) the navbar is red. (The source of the confusion of 2026-11-07.)
+
+cSpell:ignore unselectable labelledby haspopup noopener noreferrer onclick elif
+cSpell:ignore semi-words: formul estrat gicos sess tojson jinja nbsp endfor j_user inser
+cSpell:ignore &ç gico endere spatialdata sqlalchemy
+--------------------------------------- #}
+<nav id="navbar-main" class="navbar fixed-top navbar-expand-sm shadow-sm px-2">
+    {% set menu_header= app_menu('menuHeaders') %}
+    {% set menu= app_menu('menuItems') %}
+    {% set j_user= jinja_user() %}
+    {% set sep_list= [] if j_user.power else sep_menu() %}
+    {% set sep_menu_class= '' %}
+
+    {% if not j_user.power and not sep_list %}
+    {# -- #}{% set sep_menu_class= 'disabled' %}
+    {% endif %}
+
+    <div class="container-fluid">
+        <div class="navbar-brand mb-1 {{'brand-alert' if app_brand_alert else ''}}" title="Active Database">{{app_brand}}</div>
+        <button class="navbar-toggler {{nav_button_state}}" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapsible"
+            aria-controls="navbarCollapsible" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarCollapsible">
+            <ul class="navbar-nav me-auto mb-lg-0">
+
+                {# ╒════════════════════ DD Menu: validate ══════════════════════════════╕ #}
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle unselectable-text {{nav_button_state}}" href="#" id="menu-validate" role="button"
+                        data-bs-toggle="dropdown">
+                        {{menu_header['validate']}}
+
+                    </a>
+                    {% if nav_sub_menu %}
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="{{private_route('receive_file')}}"
+                                title="Abre formulário para enviar um arquivo local ZIP ou do Google Drive ao processo de valida&ccedil;&atilde;o">
+                                Enviar Arquivo ou Link
+                            </a>
+                        </li>
+                        <li><a class="dropdown-item" href="{{private_route('received_files_mgmt')}}"
+                                title="Abre grid dos arquivos enviados ao processo de valida&ccedil;&atilde;o e resultados">
+                                Ver Envios e Resultados
+                            </a>
+                        </li>
+                        {% if j_user.power %}
+                        <li><a class="dropdown-item" href="{{private_route('sep_validate')}}"
+                                title="Abre grid dos setores estrat&eacute;gicos vis&iacute;veis, para validar as suas submiss&otilde;es">
+                                Validar Vis&iacute;veis
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                    {% endif %}
+                </li>
+                {# ╘════════════════════ DD Menu: validate ══════════════════════════════╛ #}
+
+
+                {# ╒════════════════════ DD Menu: strategicSector ═══════════════════════╕ #}
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle unselectable-text {{nav_button_state}} {{sep_menu_class}}" href="#" id="menu-strategicSector" role="button"
+                        data-bs-toggle="dropdown">
+                        {{menu_header['strategicSector']}}
+                    </a>
+                    {% if nav_sub_menu %}
+                    <ul class="dropdown-menu">
+                        {% if j_user.power %}
+                        {# ╒════════ admin sep menu ═══════╕ #}
+                        <li>
+                            <a class="dropdown-item" href="{{private_route('sep_edit', code=ui_act_add) }}"
+                                title="Abre formul&aacute;rio para adicionar um setor estrat&eacute;gico">
+                                Inser&ccedil;&atilde;o
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="{{private_route('sep_grid', code=ui_act_shw) }}"
+                                title="Abre grid para editar ou remover setores estrat&eacute;gicos">
+                                Edi&ccedil;&atilde;o
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="{{private_route('sep_mgmt')}}"
+                                title="Abre grid de atribui&ccedil;&atilde;o de gestores a setores estrat&eacute;gicos">
+                                Gest&atilde;o
+                            </a>
+                        </li>
+                        {# ╘════════ admin sep menu ═══════╛ #}
+                        {% else %}
+                        {# ╒═════ user with seps menu ═════╕ #}
+                        <li>
+                            <a class="dropdown-item" href="{{private_route('sep_grid', code=ui_act_shw) }}"
+                                title="Abre grid para editar os seus setores estrat&eacute;gicos">
+                                Edi&ccedil;&atilde;o
+                            </a>
+                        </li>
+                        {# ╘════════ user sep menu ════════╛ #}
+                        {% endif %}
+                    </ul>
+                    {% endif %}
+                </li>
+                {# ╘════════════════════ DD Menu: strategicSector ═══════════════════════╛ #}
+
+
+                {# ╒════════════════════ DD Menu: schema ════════════════════════════════╕ #}
+                {# ╒════════════════════ Power User Menu ══════════════════════════════╕ #}
+                {% if j_user.power %}
+
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle unselectable-text {{nav_button_state}}" href="#" id="menu-schema" role="button" data-bs-toggle="dropdown">
+                        {{menu_header['schema']}}
+                    </a>
+                    {# ╒════════ schema menu ════════╕ #}
+                    <ul class="dropdown-menu">
+                        <li>
+                            <a class="dropdown-item" href="{{private_route('scm_edit', code=ui_act_add) }}"
+                                title="Abre formul&aacute;rio para adicionar um esquema">
+                                Inser&ccedil;&atilde;o
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="{{private_route('scm_grid', code=ui_act_shw) }}"
+                                title="Abre grid para editar ou remover esquemas">
+                                Edi&ccedil;&atilde;o
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="{{private_route('scm_export', code=ui_act_shw)}}"
+                                title="Abre a pagina para exportar os esquemas ao BD">
+                                Exporta&ccedil;&atilde;o
+                            </a>
+                        </li>
+                    </ul>
+                    {# ╘════════ schema menu ════════╛ #}
+                </li>
+
+                {% endif %}
+                {# ╘════════════════════ Power User Menu ══════════════════════════════╛ #}
+                {# ╘════════════════════ DD Menu: schema ════════════════════════════════╛ #}
+
+
+                {# ╒════════════════════ DD Menu: spatialData ═══════════════════════════╕ #}
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle unselectable-text {{nav_button_state}}" href="#" id="menu-spatialdata" role="button"
+                        data-bs-toggle="dropdown">
+                        {{menu_header['spatialData']}}
+                    </a>
+
+                    <ul class="dropdown-menu">
+                    {# ╒════════════════════ Power User Menu ══════════════════════════════╕ #}
+                    {% if j_user.power %}
+                        <li>
+                            <a class="dropdown-item" href="{{private_route('spd_edit', code=ui_act_add) }}"
+                                title="Abre formul&aacute;rio para adicionar dados espaciais">
+                                Inser&ccedil;&atilde;o
+                            </a>
+                        </li>
+
+                        <li>
+                            <a class="dropdown-item" href="{{private_route('spd_grid', code=ui_act_shw) }}"
+                                title="Abre grid de gest&atilde;o">
+                                Gest&atilde;o
+                            </a>
+                        </li>
+                    {% else %}
+                        <li>
+                            <a class="dropdown-item" href="{{private_route('spd_grid', code=ui_act_shw) }}"
+                                title="Abre grid de download">
+                                Baixar Arquivos
+                            </a>
+                        </li>
+                    {% endif %}
+                    </ul>
+                </li>
+                {# ╘════════════════════ DD Menu: spatialData ═══════════════════════════╛ #}
+
+                {# ╒════════════════════ DD Menu: documents ═════════════════════════════╕ #}
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle unselectable-text {{nav_button_state}}" href="#" id="menu-documents" role="button"
+                        data-bs-toggle="dropdown">
+                        {{menu_header['documents']}}
+                    </a>
+                    {% if nav_sub_menu %}
+                    <ul class="dropdown-menu">
+                        <li>
+                            <a class="dropdown-item" href="https://docs.google.com/document/d/1ZYOQricIqeNkZ3XnLoSXp-lKle9V1UTb-acASZtAa4E/edit" target="_blank"
+                                rel="noopener noreferrer" title="Abre documento 'Especifica&ccedil;&atilde;o de Requisitos e Formatos' em outra aba">
+                                Especifica&ccedil;&atilde;o
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="{{ public_route('docs', publicDocName='privacyPolicy') }}"
+                                title="Exibe documento de pol&iacute;tica de privacidade do aplicativo">
+                                Pol&iacute;tica de Privacidade
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="{{ public_route('docs', publicDocName='termsOfUse') }}"
+                                title="Exibe documento de termos de uso do aplicativo">
+                                Termos de Uso
+                            </a>
+                        </li>
+                        <li>
+                            <div class="dropdown-divider"></div>
+                            <a class="dropdown-item" href="{{ public_route('docs', publicDocName='aboutApp') }}"
+                                title="Mostra informa&ccedil;&atilde;o sobre o aplicativo">
+                                Sobre {{ app_name }}
+                            </a>
+                        </li>
+                    </ul>
+                    {% endif %}
+                </li>
+                {# ╘════════════════════ DD Menu: documents ═════════════════════════════╛ #}
+
+
+                {# ╒════════════════════ DD Menu: currentUser ═══════════════════════════╕ #}
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle unselectable-text {{nav_button_state}}" href="#" id="menu-user" role="button" data-bs-toggle="dropdown">
+                        {{j_user.name}}
+                    </a>
+                    {% if nav_sub_menu %}
+                    <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
+                        <li>
+                            <a class="dropdown-item disabled" href="#" title="O seu rol em {{ app_name }}">
+                                Usuário&nbsp;{{j_user.role}}
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="{{private_route('password_change')}}" title="Abre formul&aacute;rio para alterar sua senha">
+                                Mudar Senha
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="{{private_route('email_addr_hub')}}"
+                                title="{{ 'Lhe envia um e-mail de teste' if j_user.email_verified else 'Inicia o processo de verifica&ccedil;&atilde;o de e-mail' }}">
+                                {{ 'Confirmar envio de e-mail' if j_user.email_verified else 'Verificar endere&ccedil;o de e-mail' }}
+                            </a>
+                        </li>
+                        <li>
+                            <hr class="dropdown-divider">
+                        </li>
+                        <li>
+                            {% if j_user.power %}
+                            <a class="dropdown-item" href="{{private_route('session_end')}}"
+                                onclick="if(event.shiftKey){event.preventDefault();window.location.href='{{private_route('session_end', clear_cache=1)}}';}"
+                                title="Encerramento da sess&atilde;o (Shift+clique limpa o cache da UI e mant&eacute;m a sess&atilde;o)">
+                                Sair de {{app_name}}
+                            </a>
+                            {% else %}
+                            <a class="dropdown-item" href="{{private_route('session_end')}}" title="Encerramento da sess&atilde;o">
+                                Sair de {{app_name}}
+                            </a>
+                            {% endif %}
+                        </li>
+                    </ul>
+                    {% endif %}
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+{# eof #}

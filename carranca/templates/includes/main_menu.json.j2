@@ -1,0 +1,298 @@
+{
+  "_about": "Canoa's navbar menu: the structure (routes, who sees what, order) with a placeholder for each text. The texts themselves are strings of the DB, ui_items section appMenu: \"{{name}}\" is the string `name` (an item's tooltip is `<key>Title`); any other {{ ... }} is Jinja of the template (eg {{ j_user.name }}). show: all | power | user (= not power); if: j_user's attributes that must match; items_if: the template variable that gates a menu's items; toggle_class: extra class of the menu's toggle ({{sep_menu_class}}); active_also: routes of pages that belong to a menu without an item of their own. tools/main_menu_writer.py writes templates/includes/main_menu.html.j2 from it (see helpers/main_menu_helper.py).",
+  "menus": [
+    {
+      "key": "validate",
+      "id": "menu-validate",
+      "text": "{{validate}}",
+      "show": "all",
+      "items_if": "nav_sub_menu",
+      "items": [
+        {
+          "key": "receiveFile",
+          "route": {
+            "private": "receive_file"
+          },
+          "text": "{{receiveFile}}",
+          "title": "{{receiveFileTitle}}",
+          "show": "all"
+        },
+        {
+          "key": "receivedFiles",
+          "route": {
+            "private": "received_files_mgmt"
+          },
+          "text": "{{receivedFiles}}",
+          "title": "{{receivedFilesTitle}}",
+          "show": "all"
+        },
+        {
+          "key": "sepValidate",
+          "route": {
+            "private": "sep_validate"
+          },
+          "text": "{{sepValidate}}",
+          "title": "{{sepValidateTitle}}",
+          "show": "power"
+        }
+      ]
+    },
+    {
+      "key": "strategicSector",
+      "id": "menu-strategicSector",
+      "text": "{{strategicSector}}",
+      "show": "all",
+      "toggle_class": "{{sep_menu_class}}",
+      "active_also": [
+        {
+          "private": "sep_log_grid"
+        }
+      ],
+      "items_if": "nav_sub_menu",
+      "items": [
+        {
+          "key": "sepInsert",
+          "route": {
+            "private": "sep_edit",
+            "code": "ui_act_add"
+          },
+          "text": "{{sepInsert}}",
+          "title": "{{sepInsertTitle}}",
+          "show": "power"
+        },
+        {
+          "key": "sepEdit",
+          "route": {
+            "private": "sep_grid",
+            "code": "ui_act_shw"
+          },
+          "text": "{{sepEdit}}",
+          "title": "{{sepEditTitle}}",
+          "show": "power"
+        },
+        {
+          "key": "sepMgmt",
+          "route": {
+            "private": "sep_mgmt"
+          },
+          "text": "{{sepMgmt}}",
+          "title": "{{sepMgmtTitle}}",
+          "show": "power"
+        },
+        {
+          "key": "sepEditOwn",
+          "route": {
+            "private": "sep_grid",
+            "code": "ui_act_shw"
+          },
+          "text": "{{sepEditOwn}}",
+          "title": "{{sepEditOwnTitle}}",
+          "show": "user"
+        }
+      ]
+    },
+    {
+      "key": "schema",
+      "id": "menu-schema",
+      "text": "{{schema}}",
+      "show": "power",
+      "items": [
+        {
+          "key": "scmInsert",
+          "route": {
+            "private": "scm_edit",
+            "code": "ui_act_add"
+          },
+          "text": "{{scmInsert}}",
+          "title": "{{scmInsertTitle}}",
+          "show": "power"
+        },
+        {
+          "key": "scmEdit",
+          "route": {
+            "private": "scm_grid",
+            "code": "ui_act_shw"
+          },
+          "text": "{{scmEdit}}",
+          "title": "{{scmEditTitle}}",
+          "show": "power"
+        },
+        {
+          "key": "scmExport",
+          "route": {
+            "private": "scm_export",
+            "code": "ui_act_shw"
+          },
+          "text": "{{scmExport}}",
+          "title": "{{scmExportTitle}}",
+          "show": "power"
+        }
+      ]
+    },
+    {
+      "key": "spatialData",
+      "id": "menu-spatialdata",
+      "text": "{{spatialData}}",
+      "show": "all",
+      "items": [
+        {
+          "key": "spdInsert",
+          "route": {
+            "private": "spd_edit",
+            "code": "ui_act_add"
+          },
+          "text": "{{spdInsert}}",
+          "title": "{{spdInsertTitle}}",
+          "show": "power"
+        },
+        {
+          "key": "spdMgmt",
+          "route": {
+            "private": "spd_grid",
+            "code": "ui_act_shw"
+          },
+          "text": "{{spdMgmt}}",
+          "title": "{{spdMgmtTitle}}",
+          "show": "power"
+        },
+        {
+          "key": "spdDownload",
+          "route": {
+            "private": "spd_grid",
+            "code": "ui_act_shw"
+          },
+          "text": "{{spdDownload}}",
+          "title": "{{spdDownloadTitle}}",
+          "show": "user"
+        }
+      ]
+    },
+    {
+      "key": "documents",
+      "id": "menu-documents",
+      "text": "{{documents}}",
+      "show": "all",
+      "items_if": "nav_sub_menu",
+      "items": [
+        {
+          "key": "docSpec",
+          "route": {
+            "url": "https://docs.google.com/document/d/1ZYOQricIqeNkZ3XnLoSXp-lKle9V1UTb-acASZtAa4E/edit",
+            "target": "_blank",
+            "rel": "noopener noreferrer"
+          },
+          "text": "{{docSpec}}",
+          "title": "{{docSpecTitle}}",
+          "show": "all"
+        },
+        {
+          "key": "docPrivacy",
+          "route": {
+            "public": "docs",
+            "publicDocName": "privacyPolicy"
+          },
+          "text": "{{docPrivacy}}",
+          "title": "{{docPrivacyTitle}}",
+          "show": "all"
+        },
+        {
+          "key": "docTerms",
+          "route": {
+            "public": "docs",
+            "publicDocName": "termsOfUse"
+          },
+          "text": "{{docTerms}}",
+          "title": "{{docTermsTitle}}",
+          "show": "all"
+        },
+        {
+          "key": "docAbout",
+          "divider_before": true,
+          "route": {
+            "public": "docs",
+            "publicDocName": "aboutApp"
+          },
+          "text": "{{docAbout}}",
+          "title": "{{docAboutTitle}}",
+          "show": "all"
+        }
+      ]
+    },
+    {
+      "key": "currentUser",
+      "id": "menu-user",
+      "text": "{{ j_user.name }}",
+      "show": "all",
+      "items_if": "nav_sub_menu",
+      "items": [
+        {
+          "key": "userRole",
+          "route": {
+            "url": "#"
+          },
+          "disabled": true,
+          "text": "{{userRole}}",
+          "title": "{{userRoleTitle}}",
+          "show": "all"
+        },
+        {
+          "key": "passwordChange",
+          "route": {
+            "private": "password_change"
+          },
+          "text": "{{passwordChange}}",
+          "title": "{{passwordChangeTitle}}",
+          "show": "all"
+        },
+        {
+          "key": "emailCheck",
+          "route": {
+            "private": "email_addr_hub"
+          },
+          "text": "{{emailCheck}}",
+          "title": "{{emailCheckTitle}}",
+          "show": "all",
+          "if": {
+            "email_verified": true
+          }
+        },
+        {
+          "key": "emailVerify",
+          "route": {
+            "private": "email_addr_hub"
+          },
+          "text": "{{emailVerify}}",
+          "title": "{{emailVerifyTitle}}",
+          "show": "all",
+          "if": {
+            "email_verified": false
+          }
+        },
+        {
+          "key": "sessionEndPower",
+          "divider_before": true,
+          "route": {
+            "private": "session_end"
+          },
+          "shift_click": {
+            "private": "session_end",
+            "clear_cache": 1
+          },
+          "text": "{{sessionEndPower}}",
+          "title": "{{sessionEndPowerTitle}}",
+          "show": "power"
+        },
+        {
+          "key": "sessionEnd",
+          "divider_before": true,
+          "route": {
+            "private": "session_end"
+          },
+          "text": "{{sessionEnd}}",
+          "title": "{{sessionEndTitle}}",
+          "show": "user"
+        }
+      ]
+    }
+  ]
+}

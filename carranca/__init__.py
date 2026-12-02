@@ -204,6 +204,16 @@ def _register_jinja(
 
         return sub_menu
 
+    def __get_main_menu_texts(j_user: JinjaUser | None):
+        """The navbar's texts: the strings of appMenu (ui_items, cached as any UI text), as the lookup of
+        main_menu.html.j2, mm['sepInsert']; placeholders ({{ app_name }}) rendered; a missing one shows [name]."""
+        from .helpers.jinja_helper import process_text
+        from .helpers.main_menu_helper import menu_texts
+        from .helpers.ui_db_texts_manager import get_app_menu
+
+        strings = get_app_menu() if is_anyone_logged() else {}
+        return menu_texts(strings, lambda text: process_text(text, j_user=j_user))
+
     def __jinja_user_for_template() -> JinjaUser | None:
         if is_anyone_logged():  # 'import jinja_user' only when a user is logged
             from .common.app_context_vars import jinja_user
@@ -258,6 +268,7 @@ def _register_jinja(
         jinja_user=__jinja_user_for_template,
         is_anyone_logged=__is_anyone_logged,
         app_menu=__get_app_menu,
+        main_menu_texts=__get_main_menu_texts,
         sep_menu=__get_user_sep_menu_list,
         ui_act_add=UiActResponseProxy.add,
         ui_act_shw=UiActResponseProxy.show,

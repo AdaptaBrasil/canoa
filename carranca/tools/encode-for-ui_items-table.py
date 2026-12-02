@@ -31,8 +31,17 @@ except ImportError:
 
     _CLIPBOARD_AVAILABLE = False
 
+class _EntityMap(dict):
+    """Named entity of codes > 127; a code > 127 without a name gets its numeric entity (eg U+2011 -> &#8209;)."""
+
+    def __missing__(self, cp: int) -> str:
+        if cp <= 127:
+            raise LookupError(cp)  # ASCII: translate() keeps it as it is
+        return f"&#{cp};"
+
+
 # AUTHORITATIVE BLUEPRINT: Pre-compute named entity mapping for codes > 127
-_NAMED_ENTITY_MAP = {cp: f"&{name};" for cp, name in html.entities.codepoint2name.items() if cp > 127}
+_NAMED_ENTITY_MAP = _EntityMap({cp: f"&{name};" for cp, name in html.entities.codepoint2name.items() if cp > 127})
 
 
 def encode_for_ui_items_table(text: str, copy_to_clipboard: bool = True) -> str:
@@ -80,76 +89,3 @@ if __name__ == "__main__":
         print("Result encoded and copied to clipboard.")
 
 # eof
-
-"""
-sync-ui-entities.py
-Database Synchronization Utility for Equipe Canoa
-
-This script scans the 'ui_items' table and ensures all text follows
-the named HTML entity standard for non-ASCII characters.
-
-Logic:
-1. Fetch current text from DB.
-2. Run encode_for_ui_items_table.
-3. If result != current, UPDATE the row.
-
-Author: mgd (Equipe Canoa) & Gemini
-Grant: CNPq
-Date: 2026-04-10
-"""
-"""
-import sys
-# Import our co-authored utility
-from encode_for_ui_items_table import encode_for_ui_items_table
-
-# --- DATABASE CONFIGURATION ---
-# Note: In production, these should come from your .env (CANOA_SQLALCHEMY_DATABASE_URI)
-def get_db_connection():
-    # Placeholder: Replace with your actual connection logic
-    # import psycopg2 / pyodbc / sqlalchemy
-    return None
-
-def sync_table():
-    conn = get_db_connection()
-    if not conn:
-        print("Error: Database connection not configured.")
-        return
-
-    cursor = conn.cursor()
-
-    # 1. Fetching only the necessary columns
-    print("Fetching rows from ui_items...")
-    cursor.execute("SELECT id, text FROM ui_items")
-    rows = cursor.fetchall()
-
-    updated_count = 0
-
-    for row_id, db_text in rows:
-        if not db_text:
-            continue
-
-        # 2. Run our idempotent conversion
-        sanitized_text = encode_for_ui_items_table(db_text, copy_to_clipboard=False)
-
-        # 3. Simple comparison: Only update if the text changed
-        if sanitized_text != db_text:
-            print(f"Update Required [ID {row_id}]: Found non-ASCII characters.")
-            cursor.execute(
-                "UPDATE ui_items SET text = %s WHERE id = %s",
-                (sanitized_text, row_id)
-            )
-            updated_count += 1
-
-    # Finalizing the transaction
-    if updated_count > 0:
-        conn.commit()
-        print(f"Success: {updated_count} rows synchronized.")
-    else:
-        print("Verification Complete: All rows already compliant.")
-
-    cursor.close()
-    conn.close()
-
-if __name__ == "__main__":
-    sync_table()
-"""

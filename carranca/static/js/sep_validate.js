@@ -56,6 +56,8 @@ const isOtherValidatorVersion = params => !!params.data?.is_other_validator_vers
 // (eg "2026-07-28") much shorter than their headers: sized to the content, the header wraps onto two lines.
 // report_errors/report_warns: the header is the widest thing the column shows, sized from it.
 const { api } = CanoaAgGrid.create(Canoa.grid, {
+    // after [Revalidar], back on that SEP (activeCode = its sep_id, sep_validate.py); a plain visit selects no row
+    restoreRow: !!Canoa.grid.activeCode,
     columns: {
         sep_fullname: { flex: 2, minWidth: '12rem' },
         manager_name: { flex: 1 },

@@ -7,6 +7,7 @@ mgd
 """
 
 # cSpell: ignore werkzeug wtforms tmpl urlname upload_file
+import html
 import time
 import shutil
 import mimetypes
@@ -35,6 +36,7 @@ from ..helpers.dwnLd_goo_helper import is_gd_url_valid, download_public_google_f
 from ..helpers.js_consts_helper import js_form_sec_check, js_ui_dictionary
 from ..helpers.ui_db_texts_manager import UITextsKeys
 from .validate_process.ProcessData import ProcessData
+from .log_file_download import log_file_link
 
 if TYPE_CHECKING:
     from .UserSep import UserSep, UserSepList
@@ -74,12 +76,13 @@ def receive_file() -> Jinja_Template:
             # msg is ready, just display
             pass
         elif error_code > 0:
-            ui_db_texts.set_value(UITextsKeys.Msg.tech, sidekick.log_filename)
+            ui_db_texts.set_value(UITextsKeys.Msg.tech, log_file_link(sidekick.log_filename))
         elif not (seps := [sep for sep in app_user.seps]):
             ui_db_texts.set_msg_warn("noSEPassigned")
             seps: "UserSepList" = []
         elif len(seps) > 1:
-            sep_placeholder_option = _do_sep_placeholderOption(ui_db_texts.get_str("placeholderOption"))
+            # unescape: the option's text is set by JS `textContent` (plain text), the DB text has HTML entities
+            sep_placeholder_option = _do_sep_placeholderOption(html.unescape(ui_db_texts.get_str("placeholderOption")))
             seps.insert(0, sep_placeholder_option)
 
         ui_db_texts.set_value(UITextsKeys.Form.icon_url, seps[0].icon_url if len(seps) > 0 else "")

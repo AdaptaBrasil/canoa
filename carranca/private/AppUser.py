@@ -64,11 +64,8 @@ class AppUser:
             self.role_name: str = current_user.role.name
             self.is_adm: bool = self.role_abbr == RolesAbbr.Admin.value
             self.is_support: bool = self.role_abbr == RolesAbbr.Support.value
-            self.is_power: bool = (
-                self.is_adm
-                # or (self.is_support and sidekick.debugging)
-                or self.name in ["Mauro", "Miguel"]
-            )
+            # power: by role only (a power by username let anyone who registered a free name, eg "Mauro", in; 2026-12-03)
+            self.is_power: bool = self.is_adm or self.is_support
 
     @property
     def seps(self) -> "UserSepList":

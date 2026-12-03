@@ -1,8 +1,8 @@
 /**
  * @preserve
  * canoa_ag_grid.js
- * version 0.4
- * 2026.11.10 -- 2026.12.01
+ * version 0.5
+ * 2026.11.10 -- 2026.12.03
  * Miguel Gastelumendi -- mgd + Anthropic Claude
  *
  * The common part of the ag-grid pages (sep_grid.js, scm_grid.js, spd_grid.js, sep_log_grid.js, sep_validate.js,
@@ -78,6 +78,8 @@ const CanoaAgGrid = (() => {
     function formatters(locale) {
         return {
             'int': value => (value == null ? '' : Number(value).toLocaleString(locale)),
+            // always one decimal, in the locale's style (pt-BR `2,4`, `120,0`)
+            'decimal': value => (value == null ? '' : Number(value).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })),
             'percent': value => (value == null ? '' : `${Math.round(value)}%`),
             'date': value => (value ? toDate(value).toLocaleDateString(locale) : ''),
             // date and hh:mm (no seconds, as iso-datetime) joined by a space: toLocaleString puts a comma
@@ -95,7 +97,7 @@ const CanoaAgGrid = (() => {
     //-------------
     // == Columns
     // The ag-grid definition of a kind of column:
-    //     text (default) | int | percent | date | datetime | iso-date | iso-datetime | bool | right | center
+    //     text (default) | int | decimal | percent | date | datetime | iso-date | iso-datetime | bool | right | center
     /**
      * @param {string} kind
      * @param {string} locale
@@ -107,6 +109,7 @@ const CanoaAgGrid = (() => {
             case 'text':
                 return {};
             case 'int':
+            case 'decimal':
             case 'percent':
                 // numericColumn right-aligns the header and the cells
                 return { type: 'numericColumn', valueFormatter: params => format(params.value) };

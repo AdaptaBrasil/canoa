@@ -79,7 +79,7 @@
 
 {# ── menu: documents ── #}
 <li class="nav-item dropdown">
-    <a class="nav-link dropdown-toggle unselectable-text {{nav_button_state}}{{ ' active' if page_endpoint in ['bp_public.docs'] }}" href="#" id="menu-documents" role="button" data-bs-toggle="dropdown">{{ mm['documents'] }}</a>
+    <a class="nav-link dropdown-toggle unselectable-text {{nav_button_state}}{{ ' active' if page_endpoint in ['bp_public.docs', 'bp_private.log_file_grid'] }}" href="#" id="menu-documents" role="button" data-bs-toggle="dropdown">{{ mm['documents'] }}</a>
     {% if nav_sub_menu %}
     <ul class="dropdown-menu">
         <li><a class="dropdown-item" href="https://docs.google.com/document/d/1ZYOQricIqeNkZ3XnLoSXp-lKle9V1UTb-acASZtAa4E/edit" title="{{ mm['docSpecTitle'] }}" target="_blank" rel="noopener noreferrer">{{ mm['docSpec'] }}</a></li>
@@ -87,6 +87,10 @@
         <li><a class="dropdown-item{{ ' active' if item_active }}" href="{{ public_route('docs', publicDocName='privacyPolicy') }}" title="{{ mm['docPrivacyTitle'] }}"{{ ' aria-current="page"' if item_active }}>{{ mm['docPrivacy'] }}</a></li>
         {% set item_active = page_endpoint == 'bp_public.docs' and page_args.get('publicDocName') == 'termsOfUse' %}
         <li><a class="dropdown-item{{ ' active' if item_active }}" href="{{ public_route('docs', publicDocName='termsOfUse') }}" title="{{ mm['docTermsTitle'] }}"{{ ' aria-current="page"' if item_active }}>{{ mm['docTerms'] }}</a></li>
+        {% if j_user.power %}
+            {% set item_active = page_endpoint == 'bp_private.log_file_grid' %}
+            <li><a class="dropdown-item{{ ' active' if item_active }}" href="{{ private_route('log_file_grid', code=ui_act_shw) }}" title="{{ mm['viewLogsTitle'] }}"{{ ' aria-current="page"' if item_active }}>{{ mm['viewLogs'] }}</a></li>
+        {% endif %}
         <li><hr class="dropdown-divider"></li>
         {% set item_active = page_endpoint == 'bp_public.docs' and page_args.get('publicDocName') == 'aboutApp' %}
         <li><a class="dropdown-item{{ ' active' if item_active }}" href="{{ public_route('docs', publicDocName='aboutApp') }}" title="{{ mm['docAboutTitle'] }}"{{ ' aria-current="page"' if item_active }}>{{ mm['docAbout'] }}</a></li>

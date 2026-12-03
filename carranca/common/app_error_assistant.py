@@ -138,6 +138,8 @@ class ModuleErrorCode(IntEnum):
 
     SEP_VALIDATE = 1000
     REVALIDATE_FILE = 1100  # revalidate_file.py, task codes 11..19
+    LOG_FILE_DOWNLOAD = 1150  # log_file_download.py
+    LOG_FILE_GRID = 1170  # log_file_grid.py
 
 
 class HTTP_StatusCode(StrEnum):

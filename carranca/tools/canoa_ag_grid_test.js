@@ -45,10 +45,14 @@ test('iso dates use local time and are not locale dependent', () => {
     assert.equal(isoDate(null), '');
     assert.equal(isoDateTime(''), '');
 });
-test('int, percent, date, datetime', () => {
+test('int, decimal, percent, date, datetime', () => {
     const f = formatters('pt-BR');
     assert.equal(f.int(87880), '87.880');
     assert.equal(f.int(null), '');
+    assert.equal(f.decimal(2.44), '2,4');
+    assert.equal(f.decimal(120), '120,0');      // always one decimal
+    assert.equal(f.decimal(1234.56), '1.234,6');
+    assert.equal(f.decimal(null), '');
     assert.equal(f.percent(87.4), '87%');
     assert.equal(f.percent(undefined), '');
     assert.equal(f.date(new Date(2026, 10, 7)), '07/11/2026');

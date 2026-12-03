@@ -362,6 +362,34 @@ def spd_grid(code: str = "?"):
     return grid_route(code, "spd_edit", download_rec, get_spd_grid)
 
 
+@bp_private.route("/log_file/<name>", methods=[MTD_GET])
+def log_file(name: str):
+    """A log file's download: the link in a message's tech line (power users only, checked in download_log_file)"""
+    if nobody_is_logged():
+        return redirect_to(login_route())
+
+    from .log_file_download import download_log_file
+
+    return download_log_file(name)
+
+
+@bp_private.route("/log_file_grid/<code>", methods=MTD_BOTH)
+def log_file_grid(code: str = "?"):
+    """Menu Documentos › Ver últimos logs: the newest log files, [Baixar] the active one (power users only)"""
+    if nobody_is_logged():
+        return redirect_to(login_route())
+
+    from ..common.app_context_vars import app_user
+
+    if not app_user.is_power:
+        abort(HTTPStatus.FORBIDDEN)
+
+    from .log_file_grid import get_log_file_grid
+    from .log_file_download import download_log_file
+
+    return grid_route(code, "", download_log_file, get_log_file_grid)
+
+
 @bp_private.route("/spd_edit/<code>", methods=MTD_BOTH)
 def spd_edit(code: str = "?"):
     """

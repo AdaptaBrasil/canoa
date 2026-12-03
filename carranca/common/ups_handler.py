@@ -66,7 +66,9 @@ def ups_handler(
 
     def _get_tech_msg():
         tech_msg = getattr(e, "tech_info", "")
-        return tech_msg if tech_msg else local_ui_texts(AuxTexts.section)[AuxTexts.techIntro].format(sidekick.log_filename)
+        from ..private.log_file_download import log_file_link  # here: common/ must not import private/ at load time
+
+        return tech_msg if tech_msg else local_ui_texts(AuxTexts.section)[AuxTexts.techIntro].format(log_file_link(sidekick.log_filename))
 
     tech_msg = ""
     error_msg = ""
@@ -77,7 +79,7 @@ def ups_handler(
         # Avoid double-showing the same failure: when a proper user_msg already exists
         # (e.g. via get_ups_jHtml's set_msg_fatal), e.msg is usually just an internal
         # step-tag (see db_helper.py's "Evaluating the SQL request." etc) -- skip it for
-        # regular users. Power users (admin + support-while-debugging) still see it.
+        # regular users. Power users (admin + support) still see it.
         show_internal_msg = is_str_none_or_empty(user_msg) or (app_user and app_user.is_power)
         error_msg = e.msg if show_internal_msg else ""
         logout = e.logout

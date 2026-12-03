@@ -50,7 +50,7 @@ const { api } = CanoaAgGrid.create(Canoa.grid, {
 
 | Option | Effect |
 |---|---|
-| `kind` | `text` (default), `int`, `percent`, `date`, `datetime`, `iso-date`, `iso-datetime`, `right`, `center`; the date-times show `hh:mm`, no seconds (`datetime` pt-BR: `18/08/2026 11:34`, no comma) |
+| `kind` | `text` (default), `int`, `decimal` (always one decimal, pt-BR `2,4`), `percent`, `date`, `datetime`, `iso-date`, `iso-datetime`, `right`, `center`; the date-times show `hh:mm`, no seconds (`datetime` pt-BR: `18/08/2026 11:34`, no comma) |
 | `flex: n` | flex size (default 1) |
 | `minWidth` | of a flex column: px or `'12rem'` (default `'8rem'`); in a narrow window the grid scrolls instead of squeezing it |
 | `width` | px, `'12rem'` or `'header'` (as wide as the header text); `wrap: true` also wraps the header |

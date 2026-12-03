@@ -31,18 +31,31 @@ d. **Menu as data** — done 2026-12-01 (β 6.19), Miguel's design: `templates/i
    `includes/main_menu.html.j2` (routes, conditions, `active`; texts as `mm['name']`); the app fills `mm` with the
    Jinja global `main_menu_texts(j_user)` (get_section, cached, Shift+Sair refreshes; placeholders rendered; missing → [name]).
    `navigator_old.html.j2` deleted 2026-12-02; the row `appMenu.menuHeaders` deleted by the β 6.19 script.
+e. **Log files: rotation + cleanup** (future, noted 2026-12-03; a GitHub issue of its own, after the log issue's steps):
+   first measure the VM's `log_files` sizes. Rotation: a new log each week (`TimedRotatingFileHandler` renames the
+   old file, breaks the name pattern and `sidekick.log_filename`: not small). Cleanup: automatic at start-up in
+   `do_log_file`, keep ~90 days (an error report can come weeks late), never the current log; preferred to a
+   delete button on [Ver últimos logs].
 
 ---
 
-## 2026-12-03 — β 6.21 form security token checked on every form POST; grid messages above the grid
+## 2026-12-03 — β 6.22 log link + [Ver últimos logs] (#100); log files no longer cut; power by role; titles
 
-1. **Form security token:** `js_form_sec_check()` was called by only some POST handlers. Now also by
-   `receive_file`, `scm_new_edit`, `spd_new_edit`, `email_addr_process` (token form), `password_recovery` and
-   `password_reset` (these two public: `expect_authenticated=False`). On failure: `AppStumbled(..., logout=True)`.
-   Known edge: a logged-in user who opens a password-reset link is refused (log out first).
-2. **Success message over the grid:** since aae19a6 a success showed the message only and hid the grid;
-   `sep_mgmt` and `sep_validate` now set `display_msg_only = False` after their message.
-3. `sep_validate.py`: comment on why its grid restores by `sep_id` (the file row's id changes on revalidation).
-4. `docs/run-canoa.md`: the test switches table; `.gitignore`: `CLAUDE.local.md`.
-
+1. **Log link (#100, Mauro's idea):** the tech line's log name is a download link for power users
+   (`private/log_file_download.py`, route `/log_file/<name>`: power check, name pattern, file exists). Plain name
+   for everyone else. Callers: `receive_file`, `sep_validate`, `ups_handler` (lazy import, common/ -> private/).
+2. **Documentos › Ver últimos logs (#100):** `private/log_file_grid.py` + template + `static/js/log_file_grid.js`;
+   the 50 newest logs over 2.47 kB (start-up only), the current one always; columns name, modified, size [kB],
+   in use; [Baixar] reuses the download. New grid kind `decimal` in `canoa_ag_grid.js` (+ test, + doc).
+3. **Log files were cut** (since β 3.61): `RotatingFileHandler(maxBytes=10000, backupCount=1)` kept only the
+   last ~20 kB of a run, the rest overwritten. Now `logging.FileHandler`: one complete file per start.
+   Size/cleanup: Next jobs, e.
+4. **Power by role only** (`AppUser.is_power = is_adm or is_support`): power was also granted by username
+   (`"Mauro"`, `"Miguel"`); "Mauro" did not exist (Mauro is `mauro.assis`), anyone registering it became power.
+5. **Placeholder entities:** `receive_file`'s SEP select showed `op&ccedil;&atilde;o` (JS `textContent`, since the
+   β 6.19 entity conversion): `html.unescape` before it goes to the page.
+6. **DB texts** (`update_canoa.sql`): section logFileGrid + appMenu viewLogs; form titles match their menu item
+   (sepGrid, scmGrid, receivedFilesMgmt, passwordChange); userRole shows a superscript + for power users;
+   the dead row appMenu.mainMenu deleted.
+7. Log noise: `app_context_vars` no longer logs `_app_user` / `_jinja_user created` on every request.
 ---

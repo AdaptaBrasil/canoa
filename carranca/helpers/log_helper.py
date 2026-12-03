@@ -10,7 +10,6 @@ from os import path
 from flask import Flask
 from flask.logging import default_handler
 from typing import Tuple
-from logging.handlers import RotatingFileHandler
 
 from .file_helper import get_unique_filename, ensure_folder_exists
 
@@ -42,7 +41,9 @@ def do_log_file(
             s_level = logging._levelToName[min_level]
 
             task = "handler"
-            handler = RotatingFileHandler(full_name, maxBytes=10000, backupCount=1, encoding="utf-8")
+            # one complete file per app start: RotatingFileHandler(maxBytes=10000, backupCount=1) kept only the
+            # last ~20 kB of a run, the older lines were overwritten (2026-12-03); the size: claude-mgd-fixes.md, task e
+            handler = logging.FileHandler(full_name, encoding="utf-8")
             handler.setLevel(min_level)
             app.logger.addHandler(handler)
             # Flask sets the logger's level only in debug mode; otherwise it is the root's (WARNING)

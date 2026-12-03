@@ -17,6 +17,7 @@ mgd 2026-07-28
 
 from .. import global_dv_info
 from .revalidate_file import revalidate_file
+from .log_file_download import log_file_link
 from ..config.FormIcons import FormIcons as fi
 from ..helpers.py_helper import is_str_none_or_empty
 from ..common.ups_handler import get_ups_jHtml, ups_handler
@@ -69,7 +70,7 @@ def get_sep_validate_grid() -> Jinja_Rendered:
             ui_db_texts.display_msg_only = False  # any msg (success too) shows above the grid
             if error_code > 0:
                 # the "text below" of the error msg: the log file name, as receive_file.py
-                ui_db_texts.set_value(UITextsKeys.Msg.tech, sidekick.log_filename)
+                ui_db_texts.set_value(UITextsKeys.Msg.tech, log_file_link(sidekick.log_filename))
 
         task_code += 1  # 3
         # display_cols: need a matching "colMetaInfo" (header) entry each -- see sepValidate DB text.

@@ -64,7 +64,8 @@ def __get_scoped_var(var_name: str, do_var_creator: Callable[[], Any]) -> Any:
             if var_value is None:
                 raise ValueError(f"{do_var_creator} returned None for `{var_name}`.")
             setattr(g, var_name, var_value)
-            local_sidekick().display.info(f"{var_name} created, type: {type(var_value)}")
+            # 2026-12-03 log noise: two lines (_app_user, _jinja_user) on every request
+            # local_sidekick().display.info(f"{var_name} created, type: {type(var_value)}")
         except Exception as e:
             raise RuntimeError(f"Scoped variable creator {do_var_creator} raised an exception [{e}].")
         return var_value

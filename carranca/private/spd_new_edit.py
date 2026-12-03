@@ -42,7 +42,8 @@ from ..helpers.route_helper import (
     home_route,
 )
 from ..common.app_context_vars import app_user
-from ..common.app_error_assistant import ModuleErrorCode, JumpOut
+from ..helpers.js_consts_helper import js_form_sec_check
+from ..common.app_error_assistant import AppStumbled, ModuleErrorCode, JumpOut
 from .spd_analysis import SPD_DATA_KEY_FIELDS
 
 # This name is the standard; until the user informs it, use is.
@@ -321,6 +322,11 @@ def spd_new_or_edit(data: str) -> Route_Response:
             task_code += 2  # 7
             fform.process(formdata=None, obj=spd_row)
             _prepare_for_edition(ui_db_texts, spd_row, cast(SpdEdit, fform))
+        elif not is_str_none_or_empty(msg_error_key := js_form_sec_check()):
+            # a POST without a valid security token (missing, expired or not this user's): error page + logout
+            task_code += 3  # 8
+            _, msg_error = ui_db_texts.set_msg_error(msg_error_key)
+            raise AppStumbled(msg_error, task_code, True, True)
         else:  # is_post
             task_code += 3  # 8
 

@@ -82,6 +82,7 @@ def sep_mgmt() -> str:
             task_code += 1  # ?
             if is_str_none_or_empty(msg_error_save_and_email):
                 ui_db_texts[UITextsKeys.Msg.success] = msg_success
+                ui_db_texts.display_msg_only = False  # the success shows above the refreshed grid
             elif not is_str_none_or_empty(msg_error_save_and_email):
                 ui_db_texts[UITextsKeys.Msg.error] = msg_error_save_and_email
 

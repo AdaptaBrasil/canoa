@@ -13,7 +13,7 @@ Each file's CRC32 at time of fix is tracked in `claude-certificate.txt`, the tam
 
 a. **Grid module** — DONE β 6.17 (2026-12-01): all 7 grids on `CanoaAgGrid`, restore-row-by-code, `bool` kind,
    #91 (ag-grid pinned to 36.3.0, object selection syntax), all browser-checked; see `docs/grid-generalization.md`.
-   Left: `sep_validate` restores by code too (it posts to itself; the server finds the row by `sep_id`).
+   sep_validate restores by `sep_id` too (β 6.19).
 b. **Revalidation process, full review + merge**: `validate_process/*` shared by upload and revalidation,
    the provisional `rv_*` files merged into the shared modules (`process(modules=)`), per the plan of
    2026-11-05 (`revalidate_file.py` mirrored on `receive_file.py`, section `revalidateFile`,
@@ -30,9 +30,19 @@ d. **Menu as data** — done 2026-12-01 (β 6.19), Miguel's design: `templates/i
    like every UI text. `tools/main_menu_writer.py` (logic in `helpers/main_menu_helper.py`) writes
    `includes/main_menu.html.j2` (routes, conditions, `active`; texts as `mm['name']`); the app fills `mm` with the
    Jinja global `main_menu_texts(j_user)` (get_section, cached, Shift+Sair refreshes; placeholders rendered; missing → [name]).
-   `navigator_old.html.j2` kept for comparison, delete when no longer needed. The row `appMenu.menuHeaders` is no
-   longer read (its first version): delete it when Miguel agrees.
-   Parked: a CRC32 of main_menu.json.j2 in the generated file's header + a check (JSON edited but the tool not run, or the
-   generated file edited by hand), eg in the pre-commit hook next to check_claude_seals.py.
+   `navigator_old.html.j2` deleted 2026-12-02; the row `appMenu.menuHeaders` deleted by the β 6.19 script.
+
+---
+
+## 2026-12-03 — β 6.21 form security token checked on every form POST; grid messages above the grid
+
+1. **Form security token:** `js_form_sec_check()` was called by only some POST handlers. Now also by
+   `receive_file`, `scm_new_edit`, `spd_new_edit`, `email_addr_process` (token form), `password_recovery` and
+   `password_reset` (these two public: `expect_authenticated=False`). On failure: `AppStumbled(..., logout=True)`.
+   Known edge: a logged-in user who opens a password-reset link is refused (log out first).
+2. **Success message over the grid:** since aae19a6 a success showed the message only and hid the grid;
+   `sep_mgmt` and `sep_validate` now set `display_msg_only = False` after their message.
+3. `sep_validate.py`: comment on why its grid restores by `sep_id` (the file row's id changes on revalidation).
+4. `docs/run-canoa.md`: the test switches table; `.gitignore`: `CLAUDE.local.md`.
 
 ---

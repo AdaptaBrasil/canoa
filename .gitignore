@@ -59,6 +59,8 @@ carranca/mgd_tests
 carranca/ai_works
 carranca/internal_tests
 Claude.md
+# each developer's own Claude notes loader (eg Miguel's imports CLAUDE_mgd.md), never shared
+CLAUDE.local.md
 .claude
 #eof
 

@@ -20,23 +20,21 @@ from werkzeug.utils import secure_filename
 from .wtforms import ReceiveFileForm
 from ..common.Display import Display
 from ..common.UIDBTexts import UIDBTexts
-
 from ..common.ups_handler import ups_handler
 from ..common.app_context_vars import sidekick, app_user
-from ..common.app_error_assistant import ModuleErrorCode
+from ..common.app_error_assistant import AppStumbled, ModuleErrorCode
 from ..config.ValidateProcessConfig import ValidateProcessConfig
-
 
 from ..helpers.py_helper import now, is_str_none_or_empty
 from ..helpers.file_helper import ensure_folder_exists
 from ..helpers.jinja_helper import process_template
 from ..helpers.types_helper import Jinja_Template, Usual_Dict, Jinja_Rendered
 from ..helpers.route_helper import get_private_response_data, get_form_input_value, init_response_vars
+from .received_files.constants import FILE_ORIGIN_CLOUD, FILE_ORIGIN_LOCAL
 from ..helpers.dwnLd_goo_helper import is_gd_url_valid, download_public_google_file
-from ..helpers.js_consts_helper import js_ui_dictionary
+from ..helpers.js_consts_helper import js_form_sec_check, js_ui_dictionary
 from ..helpers.ui_db_texts_manager import UITextsKeys
 from .validate_process.ProcessData import ProcessData
-from .received_files.constants import FILE_ORIGIN_CLOUD, FILE_ORIGIN_LOCAL
 
 if TYPE_CHECKING:
     from .UserSep import UserSep, UserSepList
@@ -194,6 +192,10 @@ def receive_file() -> Jinja_Template:
 
         if is_get:
             return _get_template(ui_db_texts, 0)
+        elif not is_str_none_or_empty(msg_error_key := js_form_sec_check()):
+            # the form's security token is missing, expired or not this user's: error page + logout, as every form
+            _, msg_error = ui_db_texts.set_msg_error(msg_error_key)
+            raise AppStumbled(msg_error, task_code, True, True)
 
         received_at = now()
         # Find out what was kind of data was sent: an uploaded file or an URL (download)

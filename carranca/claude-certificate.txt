@@ -21,7 +21,7 @@ carranca/config/BaseConfig.py|2026-12-01|58b08a4f|claude-opus-5-5
 carranca/helpers/log_helper.py|2026-11-12|34ea6710|claude-fable-5-1
 carranca/helpers/jinja_helper.py|2026-11-12|896464c4|claude-fable-5-1
 carranca/common/abort_handler.py|2026-11-12|66ad7735|claude-fable-5-1
-carranca/common/app_constants.py|2026-12-02|f441b942|claude-opus-5-5
+carranca/common/app_constants.py|2026-12-03|07c9e4ea|claude-opus-5-5
 carranca/private/spd_download.py|2026-11-12|50862907|claude-fable-5-1
 carranca/private/sep_ids_download.py|2026-11-12|28144feb|claude-fable-5-1
 carranca/private/received_files/download_record.py|2026-11-12|9f2bb774|claude-fable-5-1
@@ -34,10 +34,10 @@ carranca/common/igniter.py|2026-12-02|926ac0b7|claude-opus-5-5
 carranca/common/Args.py|2026-11-09|2e25cdc1|claude-sonnet-5-5
 carranca/private/validate_process/submit.py|2026-11-06|aa451e10|claude-opus-5-5
 carranca/common/Sidekick.py|2026-11-12|823a25e6|claude-fable-5-1
-carranca/private/sep_validate.py|2026-12-02|27c31c5d|claude-opus-5-5
+carranca/private/sep_validate.py|2026-12-03|8c340f9e|claude-opus-5-5
 carranca/private/received_files/fetch_records.py|2026-11-06|04c75d33|claude-opus-5-5
 carranca/private/scm_export_ui_display.py|2026-11-06|c6aaaec3|claude-opus-5-5
-carranca/private/sep_mgmt/sep_mgmt.py|2026-12-01|ab9e9ec9|claude-opus-5-5
+carranca/private/sep_mgmt/sep_mgmt.py|2026-12-03|31de1fe5|claude-opus-5-5
 carranca/private/sep_log_grid.py|2026-12-01|98ea0adc|claude-opus-5-5
 carranca/private/validate_process/rv_email.py|2026-11-06|10c06bee|claude-opus-5-5
 carranca/common/UIDBTexts.py|2026-11-06|9d8d346b|claude-opus-5-5
@@ -54,8 +54,8 @@ carranca/templates/private/sep_validate.html.j2|2026-11-30|d1d647d3|claude-opus-
 carranca/templates/layouts/prompt.html.j2|2026-07-20|161521be
 carranca/private/sep_grid.py|2026-12-01|91ecd061|claude-opus-5-5
 carranca/private/sep_new_edit.py|2026-12-01|27e14af6|claude-opus-5-5
-carranca/private/scm_new_edit.py|2026-12-01|4de38820|claude-opus-5-5
-carranca/private/spd_new_edit.py|2026-12-01|c7a1538d|claude-opus-5-5
+carranca/private/scm_new_edit.py|2026-12-03|0dfe1928|claude-opus-5-5
+carranca/private/spd_new_edit.py|2026-12-03|be581f12|claude-opus-5-5
 carranca/private/spd_grid.py|2026-12-01|820fda87|claude-opus-5-5
 carranca/private/scm_grid.py|2026-12-01|457db37e|claude-opus-5-5
 carranca/private/scm_create.py|2026-08-13|5c7f242a
@@ -96,3 +96,7 @@ carranca/templates/includes/main_menu.html.j2|2026-12-02|dc97d871|claude-opus-5-
 carranca/templates/includes/main_menu.json.j2|2026-12-02|5bac5259|claude-opus-5-5
 carranca/tools/encode-for-ui_items-table.py|2026-12-02|fdf46c36|claude-opus-5-5
 carranca/tools/main_menu_writer.py|2026-12-02|00f75609|claude-opus-5-5
+carranca/private/access_control/email_addr_process.py|2026-12-03|bbc1327a|claude-opus-5-5
+carranca/private/receive_file.py|2026-12-03|4346a29c|claude-opus-5-5
+carranca/public/access_control/password_recovery.py|2026-12-03|e40e48c0|claude-opus-5-5
+carranca/public/access_control/password_reset.py|2026-12-03|619416d6|claude-opus-5-5

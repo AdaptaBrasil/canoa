@@ -13,14 +13,15 @@ import secrets
 from datetime import timedelta, datetime
 
 from ..wtforms import PasswordRecoveryForm
-from ...models.public.user import User
 from ...config.FormIcons import FormIcons as fi
-from ...helpers.py_helper import elapsed_hours
+from ...helpers.py_helper import elapsed_hours, is_str_none_or_empty
+from ...models.public.user import User
 from ...common.UITextsKeys import UITextsKeys
 from ...common.ups_handler import get_ups_jHtml
 from ...helpers.email_helper import RecipientsList, RecipientsDic, send_email
 from ...helpers.jinja_helper import process_template
-from ...common.app_error_assistant import ModuleErrorCode
+from ...helpers.js_consts_helper import js_form_sec_check
+from ...common.app_error_assistant import AppStumbled, ModuleErrorCode
 from ...helpers.route_helper import (
     public_route,
     get_form_input_value,
@@ -90,6 +91,11 @@ def password_recovery():
         if is_get:
             ui_db_texts.set_msg_info()
             task_code += 1  # 5
+        elif not is_str_none_or_empty(msg_error_key := js_form_sec_check(expect_authenticated=False)):
+            # a POST without a valid security token (missing or expired): no recovery email is sent
+            task_code += 2  # 6
+            _, msg_error = ui_db_texts.set_msg_error(msg_error_key)
+            raise AppStumbled(msg_error, task_code, True, True)
         elif user_rec is None:
             task_code += 2  # 6
             ui_db_texts.set_msg_fatal("emailNotRegistered")

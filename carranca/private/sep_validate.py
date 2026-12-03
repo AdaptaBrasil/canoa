@@ -56,6 +56,8 @@ def get_sep_validate_grid() -> Jinja_Rendered:
             ui_db_texts.set_msg_error(msg_error_key)
         else:
             task_code += 2  # 4
+            # sep_id, unlike the other grids: their posted code is a stable row id; here the row is a file
+            # (user_data_files.id), and a revalidation adds a new one, so the posted id leaves the grid -- the SEP stays.
             code = ExportGrid.to_id(get_form_input_value("code"))
             if rows := ExportGrid.get_rows(["sep_id"], ExportGrid.id == code):
                 active_sep_id = str(rows[0].sep_id)
@@ -64,6 +66,7 @@ def get_sep_validate_grid() -> Jinja_Rendered:
             else:
                 error_code, msg_kind, msg_text = revalidate_file(code)
             ui_db_texts[msg_kind] = msg_text  # a compiled msg, from revalidate_file's own section
+            ui_db_texts.display_msg_only = False  # any msg (success too) shows above the grid
             if error_code > 0:
                 # the "text below" of the error msg: the log file name, as receive_file.py
                 ui_db_texts.set_value(UITextsKeys.Msg.tech, sidekick.log_filename)

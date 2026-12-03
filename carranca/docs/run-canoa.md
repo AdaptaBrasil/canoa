@@ -17,6 +17,7 @@
   - [Start-up log: verbose by default](#start-up-log-verbose-by-default)
   - [Active DB badge (navbar brand and dialog title)](#active-db-badge-navbar-brand-and-dialog-title)
   - [What flips when debugging is on](#what-flips-when-debugging-is-on)
+  - [Test switches: code constants, debug only](#test-switches-code-constants-debug-only)
   - [`debug_info.py`: captured but not yet shown anywhere](#debug_infopy--captured-but-not-yet-shown-anywhere)
 
 ---
@@ -278,6 +279,20 @@ bugged copy to `log_files/`.
 - [pw_helper.py](../helpers/pw_helper.py)'s `internal_logout()` — skips the normal logout
   path when a power user is debugging (the UI-text-cache flush that belongs there is still
   a `# TODO`, commented out).
+
+## Test switches: code constants, debug only
+
+Three constants let you test the validation flow on a PC without the real validator or the real files. Each is
+set **in the code** (not an env var, not a config file) and is **ignored outside debug**, so a value left on
+by mistake never reaches production.
+
+| Constant | Where | When `True` (and debugging) |
+|---|---|---|
+| `USE_FAKE_VALIDATOR` | `ValidateProcessConfig` | an upload or revalidation runs `run_fake_validate.bat`/`.sh` instead of `run_validate.*`: no data_validate needed, a fake report (stdout JSON + padded pdf) |
+| `USE_FAKE_REVALIDATION` | `private/sep_validate.py` | [Revalidar] runs nothing and shows an info message: to test the grid (eg back on the SEP) |
+| `VALIDATE_PROCESS_DEBUGGING` | `ValidateProcessConfig` | `rv_check` skips the stored file's size + CRC32: a revalidation gets past the stand-in files of a PC's `user_files/uploaded` |
+
+Production (Linux, never debugging) always runs `run_validate.sh`, the real validator.
 
 ## `debug_info.py` — captured but not yet shown anywhere
 

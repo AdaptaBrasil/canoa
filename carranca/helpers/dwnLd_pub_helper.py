@@ -172,7 +172,7 @@ def download_public_google_file(file_id, file_folder):
         done = False
         while done is False:
             status, done = downloader.next_chunk()
-            sidekick.display.debug("download: progress %d%%." % int(status.progress() * 100))
+            sidekick.display.debug("[download]: progress %d%%." % int(status.progress() * 100))
     finally:
         fh.close()
 

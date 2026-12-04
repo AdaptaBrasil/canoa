@@ -13,7 +13,7 @@ mgd
 from __future__ import annotations
 
 from http import HTTPStatus
-from flask import Blueprint, request, make_response, abort
+from flask import Blueprint, request, abort
 from typing import TypeAlias, Callable, Tuple, cast
 from datetime import datetime
 from sqlalchemy import func
@@ -75,13 +75,14 @@ def test_backend_msg():
 
 
 # === Private Routes =======================================
-@bp_private.before_request
-def set_no_cache():
-    """Prevent caching of private pages, so after logout, the user cannot return to navigator."""
-    response = make_response()
+@bp_private.after_request
+def set_no_cache(response: Flask_Response) -> Flask_Response:
+    """Prevent caching of private pages, so after logout, the user cannot return to navigator.
+    2026-12-04: was a before_request that built a response of its own and discarded it (headers never sent)."""
     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     response.headers["Pragma"] = "no-cache"
     response.headers["Expires"] = "0"
+    return response
 
 
 @bp_private.route("/home")

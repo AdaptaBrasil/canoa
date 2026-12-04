@@ -21,9 +21,18 @@ on a Linux VM (production runs only on Linux; Windows is for development). Built
   (`canoa_pre-<hash7>_v<version>_<yyyymmdd-hhmm>.dump`), run `update_canoa.sql` on `canoa`, **then** pull on the VM.
 - **Version:** `APP_VERSION` in `carranca/common/app_constants.py` (`β 6.xx`), bumped with each commit.
 - **Git convention:** `WIP:` prefix for work-in-progress commits.
-- **Code style:** Black line-length 124 (`pyproject.toml`); Black mangles `.html.j2` — use the Better Jinja
+- **Code style:** Black line-length 142 (`pyproject.toml`); Black mangles `.html.j2` — use the Better Jinja
   extension + `"formatOnSave": false` for those. Affirmative boolean names; commented-out code gets a
   `# yyyy-mm-dd <reason>` line above it.
+- **Imports:** two groups, Python/libraries first, then the project's own (relative) imports. In each group the
+  lines are sorted by the column of the word `import`, left to right (the length of the module path, a staircase);
+  on a tie, the shorter text after `import` goes on top. Reorder a file's block only when its imports change anyway.
+  ```python
+  from .Cargo import Next_Cargo, Cargo
+  from ...helpers.py_helper import is_str_none_or_empty, now
+  from ...common.app_context_vars import sidekick
+  from ...common.app_error_assistant import ModuleErrorCode
+  ```
 - **Text files:** working tree CRLF, git stores LF (`.gitattributes text=auto`); `.sh` files stay LF.
 
 ### Stack

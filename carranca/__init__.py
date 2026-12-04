@@ -49,7 +49,7 @@ import jinja2
 import socket
 
 from http import HTTPStatus
-from flask import Flask, render_template
+from flask import Flask, render_template, request
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from flask_sqlalchemy import SQLAlchemy
@@ -93,6 +93,16 @@ def _register_blueprint_events(app: Flask):
 
     bp_private.after_request(do_after_blueprint_request)
     bp_public.after_request(do_after_blueprint_request)
+
+    def static_cache(response):
+        # static files: cached 7 days, no revalidation per page (Firefox painted the bg color, then the image: a blink)
+        # js/css carry ?v=<APP_VERSION>, a new version is a new URL; send_file downloads (logs, reports) are not `static`
+        if request.endpoint == "static":
+            response.cache_control.public = True
+            response.cache_control.max_age = 7 * 24 * 3600
+        return response
+
+    app.after_request(static_cache)
 
     return
 
@@ -452,6 +462,11 @@ def create_app():
     # -- Register SQLAlchemy
     _register_db(app)
     _info("The app was registered in SqlAlchemy.")
+
+    # -- Flask-Login's user_loader lives in models/public/user.py (@global_login_manager.user_loader):
+    #    import it now, or a page rendered before any login route (eg a 404 on a fresh start) raises
+    #    "Missing user_loader" inside Flask-Login's context processor -> 500
+    from .models.public import user as _user_model  # noqa: F401
 
     # -- Register BluePrint events & routes
     _register_blueprint_events(app)

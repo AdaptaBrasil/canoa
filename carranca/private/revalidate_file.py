@@ -56,7 +56,7 @@ RV_MSG_ERROR = "revalidateFileError"
 
 
 class _Recipient:
-    """report recipient, duck-typed as AppUser for rv_email"""
+    """report recipient, duck-typed as AppUser for email.py"""
 
     def __init__(self, user: User):
         self.id = user.id
@@ -147,7 +147,7 @@ def _revalidate(udf_id: int) -> _Revalidate_Key:
         sep_data = UserSep(**sep_row.copy([MgmtSepsUser.user_curr.name]))
 
         task_code += 1  # 14
-        # the report goes to the SEP's current manager, None → adm (see rv_email.py)
+        # the report goes to the SEP's current manager, None → adm (see email.py)
         mgr_rows = MgmtSepsUser.get_seps_usr([MgmtSepsUser.user_id.name], None, udf.id_sep)
         mgr_id = mgr_rows[0].user_id if len(mgr_rows) > 0 else None
         mgr_user: User | None = User.get_row(mgr_id) if mgr_id else None
@@ -172,6 +172,7 @@ def _revalidate(udf_id: int) -> _Revalidate_Key:
         pd.received_original_name = pd.received_file_name if is_str_none_or_empty(udf.original_name) else udf.original_name
         stored_file_name = f"{udf.ticket.strip()}_{pd.received_file_name}"  # as vw_base_data_files.stored_file_name
         src_full_name = UserFolders(udf.id_users).file_full_name(udf.file_origin, stored_file_name)
+        pd.stored_file = (src_full_name, udf.file_size, udf.file_crc32)  # for register.py
 
         task_code += 1  # 16
         if not ensure_folder_exists(pd.path.data_tunnel_user_lock):

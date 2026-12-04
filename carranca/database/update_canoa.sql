@@ -16,7 +16,7 @@
 -- cSpell:ignore regclass appmenu mainmenu ltimos estrat gicos
 
 set search_path to canoa_dev;  -- ⚠️ canoa_dev for testing, canoa for production; same name in `expected` below
-set canoa.app_version to '6.22';  -- ⚠️ the app version of this deploy: db_updates gets it, the check after commit compares it
+set canoa.app_version to '6.23';  -- ⚠️ the app version of this deploy: db_updates gets it, the check after commit compares it
 
 begin;
 
@@ -38,60 +38,23 @@ begin
 end $$;
 
 -- ============================================================================
--- 2026-12-03 Log files grid: menu Documentos › Ver últimos logs (power users), private/log_file_grid.py.
--- The section logFileGrid (the page's texts) and the menu item's strings (appMenu viewLogs, viewLogsTitle).
+-- 2026-12-04 Cloud download error: the "no name yet" placeholder is a DB text (it was hard-coded, raw `<...>` in the
+-- HTML broke the message); and "um error" → "um erro" in the three texts that had it.
 -- ============================================================================
 
-insert into ui_sections (id_locale, name, title)
-select loc.id, 'logFileGrid', 'Arquivos de log: os mais recentes, para baixar'
-  from ui_locales loc
-on conflict do nothing;
-
 insert into ui_items (id_section, name, text, description)
-select sec.id, itm.name, itm.text, itm.description
+select sec.id, 'receiveFileAdmit_dl_no_name', '&lt;ainda sem nome&gt;', 'receive_file.py: {1} of receiveFileAdmit_bad_dl, no file name yet'
   from ui_sections sec
-  join (values
-    ('logFileGrid', 'pageTitle', 'Arquivos de Log', 'log_file_grid.py'),
-    ('logFileGrid', 'formTitle', '&Uacute;ltimos Arquivos de Log', 'log_file_grid.py'),
-    ('logFileGrid', 'colMetaInfo',
-     '{"name": "Arquivo", "modified": "Modificado em", "size_kb": "Tamanho [kB]", "in_use": "Em uso"}',
-     'grid columns: name, modified, size_kb, in_use (the app''s current log)'),
-    ('logFileGrid', 'grdBtnDownload', 'Baixar', 'downloads the active row''s log'),
-    ('appMenu', 'viewLogs', 'Ver &uacute;ltimos logs', 'main menu (templates/includes/main_menu.json.j2)'),
-    ('appMenu', 'viewLogsTitle', 'Lista os &uacute;ltimos 50 arquivos de log, para baixar', 'main menu (templates/includes/main_menu.json.j2)')
-  ) as itm (section, name, text, description) on sec.name_lower = lower(itm.section)
+ where sec.name_lower = 'receivefile'
 on conflict (id_section, name) do update set text = excluded.text
  where ui_items.text is distinct from excluded.text;
 
--- ============================================================================
--- 2026-12-03 Form titles that match their menu item (eg Setores Estratégicos › Edição: "Edição de Setores Estratégicos")
--- ============================================================================
-
-update ui_items itm set text = v.text
-  from ui_sections sec
-  join (values
-    ('sepGrid', 'formTitle', 'Edi&ccedil;&atilde;o de Setores Estrat&eacute;gicos'),
-    ('sepGrid', 'pageTitle', 'Setores Estrat&eacute;gicos'),
-    ('scmGrid', 'formTitle', 'Edi&ccedil;&atilde;o de Esquemas'),
-    ('receivedFilesMgmt', 'formTitle', 'Envios e Resultados'),
-    ('receivedFilesMgmt', 'pageTitle', 'Envios e resultados'),
-    ('receivedFilesMgmt', 'formTitlePower', 'Envios e Resultados de <b>{0}</b>'),
-    ('passwordChange', 'formTitle', 'Mudar Senha')
-  ) as v (section, name, text) on sec.name_lower = lower(v.section)
- where itm.id_section = sec.id and itm.name = v.name
-   and itm.text is distinct from v.text;
-
--- appMenu.userRole: a superscript + after the role marks a power user (adm, support); rendered per request with j_user
--- (`| safe`: the text is rendered with autoescape, an expression's HTML would show as &lt;b&gt;...)
 update ui_items itm
-   set text = replace(replace('Usu&aacute;rio&nbsp;[[ j_user.role ]][[ "<b><sup>+</sup></b>" | safe if j_user.power ]]', '[[', '{{'), ']]', '}}')
+   set text = replace(itm.text, 'Houve um error ', 'Houve um erro ')
   from ui_sections sec
- where sec.id = itm.id_section and sec.name_lower = 'appmenu' and itm.name = 'userRole';
-
--- appMenu.mainMenu: the menu's JSON of an early version (2026-12-01), nothing reads it
-delete from ui_items itm
- using ui_sections sec
- where sec.id = itm.id_section and sec.name_lower = 'appmenu' and itm.name_lower = 'mainmenu';
+ where sec.id = itm.id_section
+   and sec.name_lower in ('receivefile', 'passwordchange', 'passwordreset')
+   and itm.text like '%Houve um error %';
 
 -- ============================================================================
 -- db_updates: one row per run of this script (table created by hand, 2026-11-12).
@@ -99,8 +62,8 @@ delete from ui_items itm
 -- ============================================================================
 
 insert into db_updates (app_version, last_change, notes)
-values (current_setting('canoa.app_version'), '2026-12-03',
-        'logFileGrid section + appMenu viewLogs (menu Documentos › Ver últimos logs); form titles match their menu items; userRole + for power users; appMenu.mainMenu deleted');
+values (current_setting('canoa.app_version'), '2026-12-04',
+        'receiveFile.receiveFileAdmit_dl_no_name (cloud download error, no file name yet); "Houve um error" -> "erro" (receivefile, passwordchange, passwordreset)');
 
 commit;
 

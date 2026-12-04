@@ -17,6 +17,7 @@ import warnings
 
 from typing import Optional, Tuple, Dict, Any, Type, List, cast
 from datetime import datetime, timedelta
+from markupsafe import Markup, escape
 from .UITextsKeys import UITextsKeys
 from ..helpers.py_helper import camel_to_snake
 from ..helpers.types_helper import DB_Lookup, DB_Texts, DB_Texts_Args
@@ -34,6 +35,15 @@ VALUE_IS_NONE_ERROR = "Key '{0}' value is None, cannot cast to {1}."
 KEY_NOT_FOUND_MSG = "<b>{0}</b><br><small>The message with key '{1}' was not found in §:&nbsp;{2}.</small>"
 
 CACHE_UI_TEXTS: DB_Texts = {}
+
+
+def _html_safe(arg: Any) -> Any:
+    """
+    Escapes a message's argument: messages are HTML (shown with `| safe`), an argument
+    can come from the user (a file name, a URL). Numbers stay numbers (`{0:,}` still works);
+    an argument that is HTML on purpose is passed as `Markup(...)`, which `escape` keeps as is.
+    """
+    return arg if isinstance(arg, (int, float)) else escape(arg)
 
 
 # User Interface Database Texts
@@ -283,7 +293,8 @@ class UIDBTexts:
         ui_dt_str = self._retrieve_value("ui_datetime", UITextsKeys.Section.success, self.ui_dt_format, True)
         value = self.set_ui_datetime("", ui_dt_str, add_unit, dt_from, unit)
 
-        return value
+        # a DB text (HTML entities), used as a message's argument: Markup, so it isn't escaped again
+        return Markup(value)
 
     def set_ui_datetime(
         self,
@@ -403,11 +414,11 @@ class UIDBTexts:
             elif not args:
                 value = msg_text
             elif isinstance(args, dict):
-                value = msg_text.format(**args)
+                value = msg_text.format(**{k: _html_safe(v) for k, v in args.items()})
             elif isinstance(args, tuple):
-                value = msg_text.format(*args)
+                value = msg_text.format(*(_html_safe(a) for a in args))
             else:  # str | int | ...
-                value = msg_text.format(args)
+                value = msg_text.format(_html_safe(args))
 
             value = self.try_recursive(key, value)
         except Exception as e:
@@ -488,7 +499,6 @@ class UIDBTexts:
     def section(self) -> str:
         """Returns the section name associated with this UIDBTexts instance, if available."""
         return self.__section__
-        ## return self.get_str(UITextsKeys.Section.name)
 
     @property
     def display_msg_only(self) -> bool:

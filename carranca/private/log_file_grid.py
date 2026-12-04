@@ -14,6 +14,7 @@ import os
 from datetime import datetime
 
 from ..config.FormIcons import FormIcons as fi
+from .log_file_download import BUG_FILE_NAME, LOG_FILE_NAME
 from ..helpers.py_helper import class_to_dict
 from ..common.ups_handler import get_ups_jHtml
 from ..helpers.uiact_helper import UiActResponseKeys
@@ -22,7 +23,6 @@ from ..helpers.route_helper import get_private_response_data, init_response_vars
 from ..common.app_context_vars import sidekick
 from ..helpers.js_consts_helper import JS_GRID_COL_META_INFO, js_ui_dictionary
 from ..common.app_error_assistant import ModuleErrorCode
-from .log_file_download import LOG_FILE_NAME
 
 # Rows: the newest log files shown (by date)
 LOG_FILES_SHOWN = 50
@@ -42,10 +42,15 @@ def get_log_file_grid(active_code: str = "") -> Jinja_Rendered:
         js_ui_dict = js_ui_dictionary(ui_db_texts[JS_GRID_COL_META_INFO], grid_col_names, task_code)
 
         task_code += 1  # 3
-        # only the files named as a log (the folder also holds eg last-file-with-bugs-usr_2.html),
-        # past the start-up size; the current log always shows, even if small (the app just started)
+
+        # only the files named as a log, past the start-up size; the current log always shows, even if small
+        # (the app just started); an HTML bug report (eg last-file-with-bugs-usr_2.html, debug only) always shows
         def _is_shown(e: os.DirEntry) -> bool:
-            is_log = e.is_file() and LOG_FILE_NAME.match(e.name)
+            if not e.is_file():
+                return False
+            elif BUG_FILE_NAME.match(e.name):
+                return True
+            is_log = LOG_FILE_NAME.match(e.name)
             return bool(is_log) and (e.stat().st_size > LOG_FILE_MIN_SIZE or e.name == sidekick.log_filename)
 
         folder = sidekick.config.LOG_FILE_PATH

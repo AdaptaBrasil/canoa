@@ -18,6 +18,8 @@ b. **Revalidation process, full review + merge**: `validate_process/*` shared by
    the provisional `rv_*` files merged into the shared modules (`process(modules=)`), per the plan of
    2026-11-05 (`revalidate_file.py` mirrored on `receive_file.py`, section `revalidateFile`,
    `REVALIDATE_FILE = 1100`). Review first, merge second.
+   2026-12-04 (β 6.23): steps 1-2 done, email and register merged (`rv_email.py`, `rv_register.py` deleted);
+   next: 3 check, 4 process (+1000 error shift), 5 shared lock/cleanup, 6 delete `rv_*` + docs.
    **Then a real revalidation test** (asked 2026-12-02): after the merge, revalidate end to end with the REAL
    validator (`USE_FAKE_VALIDATOR = False`, `USE_FAKE_REVALIDATION = False`) and a stored file that matches its record
    (no `rv_check` size mismatch: real files, eg on canoa_dev with a copy of them, or on the VM): a new
@@ -40,26 +42,54 @@ e. **Log files: rotation + cleanup** (noted 2026-12-03, **scheduled: AFTER MERGE
    old file, breaks the name pattern and `sidekick.log_filename`: not small). Cleanup: automatic at start-up in
    `do_log_file`, keep ~90 days (an error report can come weeks late), never the current log; preferred to a
    delete button on [Ver últimos logs].
+f. **Firefox blink issue** (noted 2026-12-04, low priority, cosmetic; Firefox only): on a page change the page shows
+   `body`'s `background-color` (`#814c17`, canoa.css) for an instant before `canoa_fundo.jpeg`.
+   - Fixed 2026-12-04 (two causes on our side): static files had no cache lifetime, Firefox revalidated the image on
+     every page (304) -> `static_cache` in `__init__.py` (max-age 7 days, endpoint `static` only); and the dialogs'
+     Close went to `/login`, which redirected a logged user to `home` (2 trips, `NS_BINDING_ABORTED`) ->
+     `dialog.html.j2` closes straight to `home`.
+   - Still happens sometimes: Firefox paints the new page before it decodes the (cached) image; Chrome holds the old
+     page until the new one is ready (paint holding). **To reproduce:** Firefox DevTools › Network, filter `fundo`;
+     enter Canoa; on `/home` press F5 several times. The Transferred column goes: cached, cached, NS_BINDING_ABORTED,
+     NS_BINDING_ABORTED, cached, cached, cached... and each NS_BINDING_ABORTED comes with a blink.
+   - Last lever (cosmetic): `background-color` = the image's average color (pick it with the Firefox eyedropper), so
+     the instant of plain color is barely visible. A Firefox bug report judged not worth it (likely known/by design).
+g. **Upload › GD link error 223** (noted 2026-12-04, Miguel's test): two improvements.
+   - The message: 223 = `download_public_google_file` task code 10 (the metadata request); Google answers 404 both for a
+     missing file and for one not shared publicly. Proposal: `msg_id = "receiveFileAdmit_dl_not_found" if
+     download_code == 10 else "receiveFileAdmit_bad_dl"` in `receive_file.py`, plus a `receiveFile` text: not found
+     *or* not shared as "Qualquer pessoa com o link".
+   - The page: after the error the upload form comes back with the SEP select **empty** (`_get_template` with
+     `error_code > 0` only sets the tech line, `seps` stays `[]`). Either show the message only (`display_msg_only`)
+     or still fill the SEPs, so the user can try again.
+h. **user_data_files timestamps** (noted 2026-12-04, low priority): the trigger `user_data_files__on_ins_upd` stamps
+   `registered_at`, `email_sent_at` and `error_at` with `now()`, the time the TRANSACTION started (eg `registered_at`
+   ~3 s before `d_register_started_at`) -> `clock_timestamp()`; its function also names `canoa_dev.` (db_version,
+   log_user_sep), the schema written in. Also: `g_email_started_at` is never written (the code writes
+   `h_email_started_at`, a leftover column?); a revalidation leaves `a_received_at` and `c_check_started_at` empty
+   (as the old `rv_*` code did).
 
 ---
 
-## 2026-12-03 — β 6.22 log link + [Ver últimos logs] (#100); log files no longer cut; power by role; titles
+## 2026-12-04 — β 6.23 revalidation merge (email, register); fake report; message escaping; static cache; Close
 
-1. **Log link (#100, Mauro's idea):** the tech line's log name is a download link for power users
-   (`private/log_file_download.py`, route `/log_file/<name>`: power check, name pattern, file exists). Plain name
-   for everyone else. Callers: `receive_file`, `sep_validate`, `ups_handler` (lazy import, common/ -> private/).
-2. **Documentos › Ver últimos logs (#100):** `private/log_file_grid.py` + template + `static/js/log_file_grid.js`;
-   the 50 newest logs over 2.47 kB (start-up only), the current one always; columns name, modified, size [kB],
-   in use; [Baixar] reuses the download. New grid kind `decimal` in `canoa_ag_grid.js` (+ test, + doc).
-3. **Log files were cut** (since β 3.61): `RotatingFileHandler(maxBytes=10000, backupCount=1)` kept only the
-   last ~20 kB of a run, the rest overwritten. Now `logging.FileHandler`: one complete file per start.
-   Size/cleanup: Next jobs, e.
-4. **Power by role only** (`AppUser.is_power = is_adm or is_support`): power was also granted by username
-   (`"Mauro"`, `"Miguel"`); "Mauro" did not exist (Mauro is `mauro.assis`), anyone registering it became power.
-5. **Placeholder entities:** `receive_file`'s SEP select showed `op&ccedil;&atilde;o` (JS `textContent`, since the
-   β 6.19 entity conversion): `html.unescape` before it goes to the page.
-6. **DB texts** (`update_canoa.sql`): section logFileGrid + appMenu viewLogs; form titles match their menu item
-   (sepGrid, scmGrid, receivedFilesMgmt, passwordChange); userRole shows a superscript + for power users;
-   the dead row appMenu.mainMenu deleted.
-7. Log noise: `app_context_vars` no longer logs `_app_user` / `_jinja_user created` on every request.
+1. **Revalidation merge, steps 1-2** (plan: `docs/revalidation-merge-plan.md`): `rv_email.py` into `email.py`
+   (`_recipients`: upload -> user, cc adm; revalidation -> the SEP's manager, cc adm); `rv_register.py` into
+   `register.py` (one insert for L/C/S; S links or copies the stored file, size + CRC from `pd.stored_file`);
+   both `rv_` files deleted. `file_crc32` (chunked) in `file_helper.py`; `Cargo.receive_file_cfg` -> `validate_process_cfg`.
+2. **Fake report:** `fake_report.pdf` (repo root), copied by `run_fake_validate.*`; check/rv_check task 17: with
+   `use_fake_validator` the report must be found in data_tunnel. `.gitattributes`: `*.pdf binary`.
+3. **Message escaping** (Miguel's XSS test, `/docs/<img src=x onerror=alert(1)>` ran the script): UIDBTexts escapes
+   every message argument (`markupsafe.escape`, numbers as is); an argument with HTML on purpose is `Markup`
+   (`get_ui_datetime`, scm_export_db's missing message, receive_file's placeholder).
+4. **Cloud download error:** the hard-coded `<ainda sem nome>` (raw `<...>` broke the HTML) is the DB text
+   `receiveFileAdmit_dl_no_name`; "Houve um error" -> "erro" in 3 sections.
+5. **Static cache:** static files had no cache lifetime, Firefox revalidated `canoa_fundo.jpeg` on every page (a
+   blink) -> `static_cache` in `__init__.py` (7 days, endpoint `static`); `set_no_cache` is bp_private's `after_request`.
+6. **Dialog Close** went to `/login`, which redirected a logged user to home (2 trips) -> straight to home.
+7. **Missing user_loader** (500 on a fresh start when the first page is public) -> `models/public/user` imported at start-up.
+8. **Documents:** `/docs/<name>` is public only for `PUBLIC_DOC_NAMES`; any other name needs a login.
+9. **Ver últimos logs** also lists the HTML bug report (`last-file-with-bugs-usr_<id>.html`, debug only) and
+   downloads it; the download log lines start with `[download]:`.
+10. Black line-length 142 (`pyproject.toml`); CLAUDE.md: the imports rule.
 ---

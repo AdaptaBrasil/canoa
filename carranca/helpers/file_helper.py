@@ -8,6 +8,7 @@ mgd
 import os
 import shutil
 from os import path, makedirs
+from zlib import crc32
 from typing import Optional, Tuple
 
 from .py_helper import ms_since_midnight, now
@@ -127,6 +128,15 @@ def get_unique_filename(base_name: str, ext: str = "") -> str:
     ms = ms_since_midnight(True)
     filename = f"{base_name}{today_str}_{ms}{ext}"
     return filename
+
+
+def file_crc32(full_name: str, chunk_size: int = 1024 * 1024) -> int:
+    """CRC32 of a file, read in chunks (1 MiB): a large zip never sits whole in memory"""
+    file_crc = 0
+    with open(full_name, "rb") as file:
+        while chunk := file.read(chunk_size):
+            file_crc = crc32(chunk, file_crc)
+    return file_crc
 
 
 # eof

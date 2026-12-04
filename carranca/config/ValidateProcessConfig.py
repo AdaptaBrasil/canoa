@@ -61,9 +61,10 @@ class ValidateProcessConfig:
         # send noto data_validate full
         # export Spatial data to data_validate full content of spatial_data_files.file_data:json | only values:[{field: value}]
         self.spd_data_export = self.SpdDataExport.ATTRIBUTES
-        use_fake_validator = debug and ValidateProcessConfig.USE_FAKE_VALIDATOR
+        self.use_fake_validator = debug and ValidateProcessConfig.USE_FAKE_VALIDATOR  # never in production
+        batch_name = "run_fake_validate." if self.use_fake_validator else "run_validate."
         self.dv_app = DataValidateApp(
-            batch=("run_fake_validate." if use_fake_validator else "run_validate.") + ("bat" if OS_IS_WINDOWS else "sh"),  # TODO: OS_IS_LINUX
+            batch=batch_name + ("bat" if OS_IS_WINDOWS else "sh"),  # TODO: OS_IS_LINUX
             folder="data_validate",  # ./<common_folder>/<folder>/python main.py
             ui_name="data_validate",  # user interface name
             flags="--no-spellchecker" if OS_IS_WINDOWS else "",  # any needed flags

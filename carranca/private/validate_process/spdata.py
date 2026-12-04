@@ -53,8 +53,8 @@ def spdata(cargo: Cargo) -> Next_Cargo:
             ]
             return {SPD_DATA_KEY_VALUES: rows} if rows else {}
 
-        export_type = cargo.receive_file_cfg.spd_data_export
-        export_types = cargo.receive_file_cfg.SpdDataExport
+        export_type = cargo.validate_process_cfg.spd_data_export
+        export_types = cargo.validate_process_cfg.SpdDataExport
 
         spd_id = -1 if export_type == export_types.NONE else (cargo.sep_data.spd_id or -1)
         data_dic: dict[str, Any] = {}
@@ -82,7 +82,7 @@ def spdata(cargo: Cargo) -> Next_Cargo:
 
             if fields_dict:
                 task_code += 1  # 6
-                spd_file_name = f"{cargo.receive_file_cfg.spd_data_file.name}{cargo.receive_file_cfg.spd_data_file.ext}"
+                spd_file_name = f"{cargo.validate_process_cfg.spd_data_file.name}{cargo.validate_process_cfg.spd_data_file.ext}"
                 spd_full_name = path.join(cargo.pd.path.data_tunnel_user_write, spd_file_name)
                 data_str = json.dumps(fields_dict)
                 with open(spd_full_name, "w", encoding="utf-8") as f:

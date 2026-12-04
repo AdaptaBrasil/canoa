@@ -11,6 +11,7 @@ import json
 import zipfile
 from flask import Response, send_file
 from typing import List
+from markupsafe import Markup
 from dataclasses import dataclass
 
 from .scm_data import get_scm_data
@@ -82,7 +83,7 @@ def scm_export_db(uiact_rsp: UiActResponse) -> Jinja_Rendered | Response:
                 return f"<br>{what}: [{list}],"
 
             missing_msg = (_str("Files", file_missing) + _str("Schema", scm_missing) + _str("SEP", sep_missing))[:-1]
-            ui_db_texts.set_msg_error("msgError", (missing_msg, task_code))
+            ui_db_texts.set_msg_error("msgError", (Markup(missing_msg), task_code))  # Markup: <br> on purpose
         else:
             task_code += 2
             schema_dict = class_to_dict(schema_data)

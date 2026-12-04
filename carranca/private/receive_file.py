@@ -15,6 +15,7 @@ from os import path, remove
 from math import ceil
 from flask import request
 from typing import TYPE_CHECKING, Any, List, Tuple
+from markupsafe import Markup
 from werkzeug.utils import secure_filename
 
 
@@ -238,17 +239,17 @@ def receive_file() -> Jinja_Template:
         task_code = 13
 
         def doProcessData() -> Tuple[bool, bool, ProcessData]:
-            receive_file_cfg = ValidateProcessConfig(sidekick.debugging)
+            validate_process_cfg = ValidateProcessConfig(sidekick.debugging)
             common_folder = sidekick.config.COMMON_PATH
             pd = ProcessData(
                 app_user.code,
                 app_user.folder,
                 common_folder,
-                receive_file_cfg.dv_app.folder,
-                receive_file_cfg.dv_app.batch,
+                validate_process_cfg.dv_app.folder,
+                validate_process_cfg.dv_app.batch,
                 FILE_ORIGIN_CLOUD if has_url else FILE_ORIGIN_LOCAL,
             )
-            return receive_file_cfg.debug_process, receive_file_cfg.remove_user_folders, pd
+            return validate_process_cfg.debug_process, validate_process_cfg.remove_user_folders, pd
 
         task_code += 1  # 14
         debug_process, remove_user_folders, pd = doProcessData()
@@ -285,7 +286,8 @@ def receive_file() -> Jinja_Template:
                 pd.received_original_name = md["name"]
             else:
                 sidekick.display.error(f"Download error code {download_code}.")
-                fn = filename if filename else "<ainda sem nome>"
+                # the cloud's file name is escaped by set_msg_*; the DB placeholder is HTML (&lt;...&gt;): Markup
+                fn = filename if filename else Markup(ui_db_texts.get_str("receiveFileAdmit_dl_no_name"))
                 task_code += 2  # 23
                 error_code = _log_issue(ui_db_texts, Display.Kind.ERROR, 0, "receiveFileAdmit_bad_dl", task_code, fn)
                 return _get_template(ui_db_texts, error_code)

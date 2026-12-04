@@ -60,7 +60,8 @@ mgd
 {% set dlg_close_form_id= 'dlg-close-form-id' %}
 
 {% set dlg_close_btn_visible= dlg_close_btn_visible | default(True) %}
-{% set dlg_close_action_url= dlgFormCloseAction | default('/login') %}
+{# straight to its page: /login redirected a logged user to home (2 trips, Firefox blinked between them) #}
+{% set dlg_close_action_url= dlgFormCloseAction | default(private_route('home') if is_anyone_logged() else '/login') %}
 {% set dlg_goto_action_url= dlgFormGotoAction | default('') %}
 {% set dlg_goto_cargo= dlgFormGotoCargo | default('') %}
 

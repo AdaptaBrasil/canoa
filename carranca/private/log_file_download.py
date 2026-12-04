@@ -18,6 +18,7 @@ from os import path
 from http import HTTPStatus
 from flask import send_file, Response
 
+from ..config.BaseConfig import BaseConfig
 from ..common.app_constants import APP_NAME, APP_DOWNLOAD_READY_COOKIE
 from ..helpers.route_helper import private_route, init_response_vars
 from ..common.abort_handler import abort_handler
@@ -27,6 +28,13 @@ from ..common.app_error_assistant import ModuleErrorCode, AppStumbled
 # Pattern: helpers/log_helper.py's name, eg Canoa_2026-12-03_c01853.log (6 chars: ms since midnight, base 22).
 # Only such a name is accepted: no folders, no `..`, no other file of LOG_FILE_PATH.
 LOG_FILE_NAME = re.compile(rf"^{APP_NAME}_\d{{4}}-\d{{2}}-\d{{2}}_[0-9a-z]{{6}}\.log$")
+# Pattern: jinja_helper.py's HTML bug report, one per user, eg last-file-with-bugs-usr_2.html ({0} = the user's id)
+BUG_FILE_NAME = re.compile("^" + re.escape(BaseConfig.DEBUG_TEMPLATES_HTML_BUGS_FILE_NAME).replace(r"\{0\}", r"\d+") + "$")
+
+
+def is_downloadable_name(name: str) -> bool:
+    """Downloadable: a log or an HTML bug report of LOG_FILE_PATH, by its name only"""
+    return bool(LOG_FILE_NAME.match(name) or BUG_FILE_NAME.match(name))
 
 
 def _is_power_user() -> bool:
@@ -56,7 +64,7 @@ def download_log_file(name: str) -> Response:
         if not _is_power_user():
             task_code += 1  # 2
             _raise("Only an administrator or support can download a log file.", HTTPStatus.FORBIDDEN)
-        elif not LOG_FILE_NAME.match(name):
+        elif not is_downloadable_name(name):
             task_code += 2  # 3
             _raise("This is not a log file's name.", HTTPStatus.NOT_FOUND)
         elif not path.isfile(ffn := path.join(sidekick.config.LOG_FILE_PATH, name)):

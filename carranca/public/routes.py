@@ -154,10 +154,11 @@ def docs(publicDocName: str):
     """
     from .display_html import display_html
 
-    if publicDocName.lower() not in PUBLIC_DOC_NAMES and not is_anyone_logged():
-        return redirect_to(login_route())
+    is_public_doc = publicDocName.lower() in [name.lower() for name in PUBLIC_DOC_NAMES]
+    if is_public_doc or is_anyone_logged():
+        return display_html(publicDocName)
 
-    return display_html(publicDocName)
+    return redirect_to(login_route())
 
 
 # eof

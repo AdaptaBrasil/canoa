@@ -159,8 +159,9 @@ def __getattr__(name):
 
         if global_sidekick is None:
             raise RuntimeError(
-                "🚨 Application accessed before initialization. global_sidekick is None. " "Check import order or application setup."
-            )
+                "🚨 Application accessed before initialization. global_sidekick is None. "
+                "Check import order or application setup."
+            )  # fmt: skip
         return global_sidekick
 
     raise AttributeError(f"module '{__name__}' has no attribute '{name}'")

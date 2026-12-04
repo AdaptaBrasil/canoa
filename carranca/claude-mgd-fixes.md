@@ -22,6 +22,10 @@ b. **Revalidation process, full review + merge**: `validate_process/*` shared by
    validator (`USE_FAKE_VALIDATOR = False`, `USE_FAKE_REVALIDATION = False`) and a stored file that matches its record
    (no `rv_check` size mismatch: real files, eg on canoa_dev with a copy of them, or on the VM): a new
    user_data_files row, `validated`, the report, the manager's email, and the grid back on the revalidated SEP.
+   2026-12-03: a real revalidation already passed on production (receipt 2026-12-03_63FC, the current `rv_*` code):
+   the reference the merged code must match.
+   **Then issue #2** (scheduled AFTER MERGE): send a corrupt zip, then a good one; if the good one passes, mark
+   open issue #2 (orphaned files) resolved in CLAUDE.md.
 c. **README.md, rewrite** (asked 2026-12-01): the repo's front page on GitHub, now that Mauro runs Canoa.
    Scope to agree first (eg what Canoa is, setup on Windows/Linux, validator launchers `run_validate.*` /
    `run_fake_validate.*`, deploy, links to `carranca/docs/`).
@@ -31,7 +35,7 @@ d. **Menu as data** — done 2026-12-01 (β 6.19), Miguel's design: `templates/i
    `includes/main_menu.html.j2` (routes, conditions, `active`; texts as `mm['name']`); the app fills `mm` with the
    Jinja global `main_menu_texts(j_user)` (get_section, cached, Shift+Sair refreshes; placeholders rendered; missing → [name]).
    `navigator_old.html.j2` deleted 2026-12-02; the row `appMenu.menuHeaders` deleted by the β 6.19 script.
-e. **Log files: rotation + cleanup** (future, noted 2026-12-03; a GitHub issue of its own, after the log issue's steps):
+e. **Log files: rotation + cleanup** (noted 2026-12-03, **scheduled: AFTER MERGE**; a GitHub issue of its own):
    first measure the VM's `log_files` sizes. Rotation: a new log each week (`TimedRotatingFileHandler` renames the
    old file, breaks the name pattern and `sidekick.log_filename`: not small). Cleanup: automatic at start-up in
    `do_log_file`, keep ~90 days (an error report can come weeks late), never the current log; preferred to a

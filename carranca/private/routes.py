@@ -19,7 +19,7 @@ from datetime import datetime
 from sqlalchemy import func
 from flask_login import current_user
 
-from ..helpers.py_helper import is_str_none_or_empty, to_str
+from ..helpers.py_helper import is_str_none_or_empty, now_as_iso, to_str
 from ..helpers.pw_helper import internal_logout, nobody_is_logged
 from ..common.ups_handler import ups_handler
 from ..helpers.uiact_helper import UiActResponse, UiActResponseProxy, UiActResponseKeys
@@ -603,6 +603,8 @@ def logout() -> Flask_Response:
             pass
         elif user := User.get_where_name_is(current_user.username):
             user.last_logout_at = func.now()
+            # logged before set_row: after saving, the user's fields can no longer be read (as in login.py)
+            sidekick.display.info(f"{user.username} [id: {user.id}] logged out [{now_as_iso()}].")
             User.set_row(user)
     except Exception as e:
         sidekick.display.error(f"Error logging out user {current_user.id} logout: [{e}].")

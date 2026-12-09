@@ -49,6 +49,7 @@ def get_debug_info(app, config: DynamicConfig) -> Dict[str, Dict[str, str]]:
     _add("App path", config.APP_PATH)
     _add("Database address", config.SQLALCHEMY_DATABASE_URI)
     _add("Server 'name'", config.SERVER_ADDRESS)
+    _add("External host", coalesce(config.SERVER_EXTERNAL_HOST, "<none: uses the IP>"))
     _add("External address ", coalesce(config.SERVER_EXTERNAL_IP, "<set on demand>"))
     _add("External port", coalesce(config.SERVER_EXTERNAL_PORT, "<none>"))
 

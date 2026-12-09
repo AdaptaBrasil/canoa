@@ -140,11 +140,13 @@ class BaseConfig(Config):
     SDF_STORAGE_FOLDER = "spatial_data"
     LOCAL_SPATIAL_DATA_PATH = path.join(APP_PATH, SDF_STORAGE_FOLDER)
 
-    # My address service is SERVER_EXTERNAL_IP is empty
-    # (used to send recovery email confirmation, etc)
+    # External address of the e-mail links (eg password recovery)
+    # HOST: the site's name (eg canoa.satelier.dev.br); when set, the links use it: the certificate and the
+    #       front server only know the name. IP: the public IP, asked to EXTERNAL_IP_SERVICE when empty;
+    #       the links use it only without a HOST (a server without a name)
     EXTERNAL_IP_SERVICE = "https://checkip.amazonaws.com"
     SERVER_EXTERNAL_SCHEME: str = "https"
-    # satelier.dev.br -> "177.43.119.39"
+    SERVER_EXTERNAL_HOST: str = ""
     SERVER_EXTERNAL_IP: str = ""
     SERVER_EXTERNAL_PORT: str = ""
 

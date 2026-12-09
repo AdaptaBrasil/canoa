@@ -68,28 +68,34 @@ h. **user_data_files timestamps** (noted 2026-12-04, low priority): the trigger 
    log_user_sep), the schema written in. Also: `g_email_started_at` is never written (the code writes
    `h_email_started_at`, a leftover column?); a revalidation leaves `a_received_at` and `c_check_started_at` empty
    (as the old `rv_*` code did).
+i. **Log: dd-24 hour wall-clock time per line** (Miguel's design, 2026-12-04; after the merge): each line starts with
+   `dd-hh:mm:ss.mmm`, dd = days since the log started (a log can live for days); today the first column is the
+   elapsed time since start-up, minutes only (eg `21:30.937`), restarted at 0 by `process.py` for each validation,
+   so a line's real time cannot be read (`common/Display.py` `elapsed()`). The log's first line gives the date:
+   `sys|00-hh:mm:ss.mmm[i] 04-12-2026 Log started`.
+   A validation prints its OWN elapsed time, between its tag and the colon: `002|00-18:08:37.742[i] [process] 0:06.718: ...`
+   (the start in `cargo`, eg `cargo.elapsed()`, used by every module's tag). Why: today `process.py`/`rv_process.py`
+   restart the clock of the SHARED `sidekick.display`, so while a validation runs every user's lines get its clock,
+   and lines from several users cannot be read in order. The shared reset (`set_elapsed_output`) goes away.
+   The start-up's tag too (Miguel, 2026-12-04): `sys|00-18:08:37.742[i] [init]: 0:00.000 System started.` (today
+   `sys|0:00.000[i]  System started.`, stamped at `started` by `Display.print(at=)`, igniter.py `_start_fuse`).
+   To decide: whether the console shows the same format.
+j. **`[init]` "folder not found" warnings** (noted 2026-12-09, low priority): at the start of each validation
+   `[init]` logs `[▲] The intermediate process folder '.../data' was not found` (and `report`), because the previous
+   run's `[exit]` already removed them: the normal case, so not a warning (info, or no line at all).
 
 ---
 
-## 2026-12-04 — β 6.23 revalidation merge (email, register); fake report; message escaping; static cache; Close
+## 2026-12-09 — β 6.24 reset link by the site's name; reset and logout log lines
 
-1. **Revalidation merge, steps 1-2** (plan: `docs/revalidation-merge-plan.md`): `rv_email.py` into `email.py`
-   (`_recipients`: upload -> user, cc adm; revalidation -> the SEP's manager, cc adm); `rv_register.py` into
-   `register.py` (one insert for L/C/S; S links or copies the stored file, size + CRC from `pd.stored_file`);
-   both `rv_` files deleted. `file_crc32` (chunked) in `file_helper.py`; `Cargo.receive_file_cfg` -> `validate_process_cfg`.
-2. **Fake report:** `fake_report.pdf` (repo root), copied by `run_fake_validate.*`; check/rv_check task 17: with
-   `use_fake_validator` the report must be found in data_tunnel. `.gitattributes`: `*.pdf binary`.
-3. **Message escaping** (Miguel's XSS test, `/docs/<img src=x onerror=alert(1)>` ran the script): UIDBTexts escapes
-   every message argument (`markupsafe.escape`, numbers as is); an argument with HTML on purpose is `Markup`
-   (`get_ui_datetime`, scm_export_db's missing message, receive_file's placeholder).
-4. **Cloud download error:** the hard-coded `<ainda sem nome>` (raw `<...>` broke the HTML) is the DB text
-   `receiveFileAdmit_dl_no_name`; "Houve um error" -> "erro" in 3 sections.
-5. **Static cache:** static files had no cache lifetime, Firefox revalidated `canoa_fundo.jpeg` on every page (a
-   blink) -> `static_cache` in `__init__.py` (7 days, endpoint `static`); `set_no_cache` is bp_private's `after_request`.
-6. **Dialog Close** went to `/login`, which redirected a logged user to home (2 trips) -> straight to home.
-7. **Missing user_loader** (500 on a fresh start when the first page is public) -> `models/public/user` imported at start-up.
-8. **Documents:** `/docs/<name>` is public only for `PUBLIC_DOC_NAMES`; any other name needs a login.
-9. **Ver últimos logs** also lists the HTML bug report (`last-file-with-bugs-usr_<id>.html`, debug only) and
-   downloads it; the download log lines start with `[download]:`.
-10. Black line-length 142 (`pyproject.toml`); CLAUDE.md: the imports rule.
+1. **Reset link 404** (Beth, 2026-12-07): the link was built from `SERVER_EXTERNAL_IP`, filled from
+   `checkip.amazonaws.com` (the public IP); on that IP the front server (IIS on Sommelier) only knows the site by
+   name -> HTTP.sys 404 + certificate warning. New `SERVER_EXTERNAL_HOST` (BaseConfig); `route_helper.get_external_host`
+   (replaces `is_external_ip_ready`; `requests.get` gets a 10 s timeout). VM: `CANOA_SERVER_EXTERNAL_HOST`.
+2. **Start-up check** `igniter._check_external_host`: the name's IP vs the public IP, a warning on a mismatch or an
+   unresolved name, and with no host in Production.
+3. **Link probe** (HTTP HEAD of the link) commented out: hairpin NAT, the VM cannot reach its own public address.
+4. **Log lines:** `[password_recovery]` reset link sent (user + host, never the token); logout (`private/routes.py`,
+   logged before `set_row`).
+5. **Start-up** first line `System started.` at `0:00.000` (`Display.print(at=)`); debug_info shows the external host.
 ---

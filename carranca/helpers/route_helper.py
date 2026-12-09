@@ -224,16 +224,18 @@ def redirect_to(route: str, message: Optional[str] = None) -> Flask_Response:
     return redirect(route)
 
 
-def is_external_ip_ready(config: BaseConfig) -> bool:
+def get_external_host(config: BaseConfig) -> str:
+    """External host of the e-mail links: the site's name (SERVER_EXTERNAL_HOST), or else the public IP (asked once)."""
+    if not is_str_none_or_empty(config.SERVER_EXTERNAL_HOST):
+        return config.SERVER_EXTERNAL_HOST
 
     if is_str_none_or_empty(config.SERVER_EXTERNAL_IP):
         try:
-            config.SERVER_EXTERNAL_IP = requests.get(config.EXTERNAL_IP_SERVICE).text.strip()
-        except:
-            # TODO: LOG
-            config.SERVER_EXTERNAL_IP = ""
+            config.SERVER_EXTERNAL_IP = requests.get(config.EXTERNAL_IP_SERVICE, timeout=10).text.strip()
+        except Exception:
+            config.SERVER_EXTERNAL_IP = ""  # the caller shows noExternalIP
 
-    return not is_str_none_or_empty(config.SERVER_EXTERNAL_IP)
+    return config.SERVER_EXTERNAL_IP
 
 
 # eof

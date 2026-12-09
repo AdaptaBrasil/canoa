@@ -169,7 +169,13 @@ class Display:
         return self.colors[kind.value] if self.with_color else Display.no_color
 
     def print(
-        self, kind_or_user_color: Kind | str, msg: str, prompt: str | None = None, icon_output: bool | None = None, just_return: bool = False
+        self,
+        kind_or_user_color: Kind | str,
+        msg: str,
+        prompt: str | None = None,
+        icon_output: bool | None = None,
+        just_return: bool = False,
+        at: float | None = None,  # a perf_counter() moment: the line is stamped then, not now (eg the start-up's 0:00.000)
     ) -> str | None:
         if self.mute_all:
             return None
@@ -202,7 +208,7 @@ class Display:
 
         _prompt = self.prompt if prompt is None else str(prompt)
         start_text = "" if not _prompt else _colorfy(Display.Kind.PROMPT, _prompt)
-        elapsed = self.elapsed()
+        elapsed = self.elapsed(at)
         self._occurrences[kind] += 1
 
         if self.elapsed_output:

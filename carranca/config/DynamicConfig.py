@@ -16,7 +16,7 @@ from hashlib import sha384
 from .BaseConfig import BaseConfig, APP_MODE_DEVELOPMENT, APP_MODE_PRODUCTION, APP_MODE_STAGE
 from ..common.app_constants import APP_NAME, APP_VERSION
 from ..common.igniter import Fuse
-from ..helpers.py_helper import as_bool, is_str_none_or_empty, get_envvar_prefix
+from ..helpers.py_helper import as_bool, is_str_none_or_empty, get_envvar, get_envvar_prefix
 from ..helpers.wtf_helper import LenValidate
 
 
@@ -54,6 +54,8 @@ def _init_envvar_of_config(cfg: "DynamicConfig", fuse: Fuse):
         elif not is_str_none_or_empty(value):
             _value = as_bool(value) if value.lower() in [t, f, "t", "1"] else value
             setattr(cfg, attribute_name, _value)
+        elif attribute_name == "SQLALCHEMY_DATABASE_URI" and not is_str_none_or_empty(get_envvar("DB_HOST")):
+            pass  # empty, but _db_uri_from_params builds it from CANOA_DB_*
         elif is_str_none_or_empty(getattr(cfg, attribute_name, None)):
             msg = f"Config.{attribute_name} has no default value, and no value was provided."
             if attribute_name in CONFIG_MANDATORY_KEYS:
@@ -73,7 +75,6 @@ def _db_uri_from_params(fuse: Fuse) -> str:
     The password needs no URL-encoding, URL.create escapes it.
     """
     from sqlalchemy.engine import URL
-    from ..helpers.py_helper import get_envvar
 
     host = get_envvar("DB_HOST")
     if is_str_none_or_empty(host):

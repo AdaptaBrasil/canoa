@@ -29,6 +29,9 @@ _templates
 package-lock.json
 .vscode/symbols.json
 
+# PyCharm
+.idea/
+
 # Flask template
 instance/*
 !instance/.gitignore

@@ -290,7 +290,7 @@ by mistake never reaches production.
 |---|---|---|
 | `USE_FAKE_VALIDATOR` | `ValidateProcessConfig` | an upload or revalidation runs `run_fake_validate.bat`/`.sh` instead of `run_validate.*`: no data_validate needed, a fake report (stdout JSON + padded pdf) |
 | `USE_FAKE_REVALIDATION` | `private/sep_validate.py` | [Revalidar] runs nothing and shows an info message: to test the grid (eg back on the SEP) |
-| `VALIDATE_PROCESS_DEBUGGING` | `ValidateProcessConfig` | `rv_check` skips the stored file's size + CRC32: a revalidation gets past the stand-in files of a PC's `user_files/uploaded` |
+| `VALIDATE_PROCESS_DEBUGGING` | `ValidateProcessConfig` | `check_stored` (check.py) skips the stored file's size + CRC32: a revalidation gets past the stand-in files of a PC's `user_files/uploaded` |
 
 Production (Linux, never debugging) always runs `run_validate.sh`, the real validator.
 

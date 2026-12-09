@@ -78,6 +78,8 @@ def receive_file() -> Jinja_Template:
             pass
         elif error_code > 0:
             ui_db_texts.set_value(UITextsKeys.Msg.tech, log_file_link(sidekick.log_filename))
+            # OK goes back to this form (not home): the user most likely fixes the file and sends it again
+            ui_db_texts.set_value(UITextsKeys.Action.dlg_close, request.path)
         elif not (seps := [sep for sep in app_user.seps]):
             ui_db_texts.set_msg_warn("noSEPassigned")
             seps: "UserSepList" = []
@@ -258,7 +260,7 @@ def receive_file() -> Jinja_Template:
 
         if not ensure_folder_exists(pd.path.data_tunnel_user_lock):
             task_code += 1  # 16
-            error_code = _log_issue(ui_db_texts, Display.Kind.ERROR, 0, RECEIVE_FILE_DEFAULT_ERROR, task_code)
+            error_code = _log_issue(ui_db_texts, Display.Kind.FATAL, 0, RECEIVE_FILE_DEFAULT_ERROR, task_code)
             return _get_template(ui_db_texts, error_code)
         elif not (process_locked := _lock_process(ui_db_texts, pd, task_code + 2)):  # 17
             return _get_template(ui_db_texts, 0)
@@ -271,7 +273,7 @@ def receive_file() -> Jinja_Template:
             pd.received_original_name = file_obj.filename
         elif not ensure_folder_exists(pd.path.working_folder):
             task_code += 5  # 20
-            error_code = _log_issue(ui_db_texts, Display.Kind.ERROR, 0, RECEIVE_FILE_DEFAULT_ERROR, task_code)
+            error_code = _log_issue(ui_db_texts, Display.Kind.FATAL, 0, RECEIVE_FILE_DEFAULT_ERROR, task_code)
             return _get_template(ui_db_texts, error_code)
         else:
             task_code += 6  # 21
@@ -289,7 +291,7 @@ def receive_file() -> Jinja_Template:
                 # the cloud's file name is escaped by set_msg_*; the DB placeholder is HTML (&lt;...&gt;): Markup
                 fn = filename if filename else Markup(ui_db_texts.get_str("receiveFileAdmit_dl_no_name"))
                 task_code += 2  # 23
-                error_code = _log_issue(ui_db_texts, Display.Kind.ERROR, 0, "receiveFileAdmit_bad_dl", task_code, fn)
+                error_code = _log_issue(ui_db_texts, Display.Kind.FATAL, 0, "receiveFileAdmit_bad_dl", task_code, fn)
                 return _get_template(ui_db_texts, error_code)
 
         pd.received_file_name = secure_filename(pd.received_original_name)
@@ -304,7 +306,8 @@ def receive_file() -> Jinja_Template:
             _, msg = ui_db_texts.set_msg_success("uploadFileSuccess", (pd.user_receipt, app_user.email))
             sidekick.display.debug(msg)
         else:
-            _log_issue(ui_db_texts, Display.Kind.FATAL, error_code, msg_id, task_code, "")
+            # {1}: the file's name (eg receiveFileCheck_bad_ext); the other texts process returns ignore it
+            _log_issue(ui_db_texts, Display.Kind.FATAL, error_code, msg_id, task_code, pd.received_original_name)
 
         jHtml = _get_template(ui_db_texts, error_code)
     except Exception as e:

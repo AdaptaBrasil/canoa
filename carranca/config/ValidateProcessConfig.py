@@ -42,7 +42,7 @@ class DataValidateApp(NamedTuple):
 
 class ValidateProcessConfig:
     _debug_process = None  # None -> set by param debug (see flag_debug)
-    # ⚠️ True ONLY while testing/merging process.py & rv_process.py: modules may skip checks (eg rv_check size & crc32)
+    # ⚠️ True ONLY while testing/merging process.py & rv_process.py: modules may skip checks (eg check_stored size & crc32)
     VALIDATE_PROCESS_DEBUGGING = False
     # ⚠️ True to run run_fake_validate.* (dev without data_validate); ignored outside debug, so never in production
     USE_FAKE_VALIDATOR = True

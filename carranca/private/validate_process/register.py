@@ -77,7 +77,7 @@ def register(cargo: Cargo, file_data: object | str | None) -> Next_Cargo:
             file_size, file_crc = _save_uploaded_file(work_fname, file_data)
             file_saved = True
         else:
-            # S: the stored file, its size & crc32 from its record (checked in rv_check)
+            # S: the stored file, its size & crc32 from its record (checked in check_stored)
             task_code += 3  # 5
             src_full_name, file_size, file_crc = cargo.pd.stored_file
             if path.normcase(path.abspath(src_full_name)) == path.normcase(path.abspath(work_fname)):

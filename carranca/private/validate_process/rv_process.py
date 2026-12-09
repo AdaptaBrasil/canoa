@@ -1,13 +1,13 @@
 """
 Performs the revalidation process of a file already stored:
-    1. rv_check:    verify that the stored file still has the same size & crc32; check infrastructure
+    1. Check:       (check_stored) verify that the stored file still has the same size & crc32; check infrastructure
     2. Register:    link the stored file under a new ticket & save process info in DB.users_files
     3. Unzip:       unzip the stored file to the data_tunnel shared folder
     4. Spdata:      export the SEP's *current* spatial data for `data_validate`
     5. Submit:      send the unzipped files to `data_validate` and wait for the report
     6. Email:       send the validation report to the SEP's current manager (cc adm) or to adm
 
-    Steps 2..6 are the same modules of process.py.
+    Steps 1..6 are the same modules of process.py (step 1 is check.py's `check_stored`).
     The process runs as `app_user`, the user responsible for starting it (folders, lock, `id_users`),
     only the stored file (`src_full_name`) is in the folder of the user who sent it.
     The loop & final DB update mirror process.py (TODO: merge them, process(modules=...)).
@@ -33,7 +33,7 @@ from ...config.ValidateProcessConfig import ValidateProcessConfig
 from .Cargo import Cargo, Next_Cargo
 from .ProcessData import ProcessData
 
-from .rv_check import rv_check
+from .check import check_stored
 from .register import register
 from .unzip import unzip
 from .spdata import spdata
@@ -100,7 +100,7 @@ def rv_process(
 
     sidekick.display.info(_log(f"The revalidation process of [{src_full_name}] has begun"))
 
-    for current_module in [rv_check, register, unzip, spdata, submit, email]:
+    for current_module in [check_stored, register, unzip, spdata, submit, email]:
         current_module_name = current_module.__name__
         try:
             cargo, next_module_params = _get_next_params(cargo)
@@ -124,7 +124,7 @@ def rv_process(
 
         process_ended = now()
         if is_str_none_or_empty(cargo.table_udf_key):
-            # rv_check failures (eg crc32 mismatch) end here: no record, only the log
+            # check_stored failures (eg crc32 mismatch) end here: no record, only the log
             sidekick.display.info(_log("No record was inserted"))
         elif error_code == 0:
             try:

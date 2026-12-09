@@ -54,14 +54,19 @@ f. **Firefox blink issue** (noted 2026-12-04, low priority, cosmetic; Firefox on
      NS_BINDING_ABORTED, cached, cached, cached... and each NS_BINDING_ABORTED comes with a blink.
    - Last lever (cosmetic): `background-color` = the image's average color (pick it with the Firefox eyedropper), so
      the instant of plain color is barely visible. A Firefox bug report judged not worth it (likely known/by design).
-g. **Upload › GD link error 223** (noted 2026-12-04, Miguel's test): two improvements.
+g. **Upload › GD link error 223** (noted 2026-12-04, Miguel's test): four improvements.
    - The message: 223 = `download_public_google_file` task code 10 (the metadata request); Google answers 404 both for a
      missing file and for one not shared publicly. Proposal: `msg_id = "receiveFileAdmit_dl_not_found" if
      download_code == 10 else "receiveFileAdmit_bad_dl"` in `receive_file.py`, plus a `receiveFile` text: not found
      *or* not shared as "Qualquer pessoa com o link".
-   - The page: after the error the upload form comes back with the SEP select **empty** (`_get_template` with
+   - DONE 2026-12-09 (message only, `display_msg_only` in `_get_template` when `error_code > 0`) -- The page: after the error the upload form comes back with the SEP select **empty** (`_get_template` with
      `error_code > 0` only sets the tech line, `seps` stays `[]`). Either show the message only (`display_msg_only`)
      or still fill the SEPs, so the user can try again.
+   - A Google document (2026-12-09, Miguel's test): a link to a Docs/Sheets file fails at task code **17** with
+     `HttpError 403` on `?alt=media` (only files with binary content can be downloaded; a Google document is only
+     exported) -> its own text: *"o link aponta para um documento do Google (Docs/Sheets), n&atilde;o para um arquivo;
+     envie um ZIP"*.
+   - The name in the message is the working name (`00212_2026-12-09_c9ia13_That's the ...`), not the cloud's name only.
 h. **user_data_files timestamps** (noted 2026-12-04, low priority): the trigger `user_data_files__on_ins_upd` stamps
    `registered_at`, `email_sent_at` and `error_at` with `now()`, the time the TRANSACTION started (eg `registered_at`
    ~3 s before `d_register_started_at`) -> `clock_timestamp()`; its function also names `canoa_dev.` (db_version,
@@ -94,10 +99,13 @@ k. **Active users before a deploy** (noted 2026-12-09; **LAST: only once every o
 
 ---
 
-## 2026-12-09 — β 6.25 the review ledger moves to `.tech-control/`
+## 2026-12-09 — β 6.26 revalidation merge step 3 (check); not-a-ZIP message; upload errors show the message only
 
-1. **`.tech-control/`** (hidden on the VM, out of the app's folder): `claude-certificate.txt` and `claude-mgd-fixes.md`
-   moved from `carranca/` (`git mv`); `check_claude_seals.py` reads the certificate there; CLAUDE.md, CLAUDE_mgd.md,
-   the certificate's header and a comment in `log_helper.py` name the new paths.
-2. **Next jobs:** j (`[init]` "not found" warnings) and k (active users before a deploy, LAST) noted.
+1. **Revalidation merge, step 3:** `check.py` serves both flows: `_infrastructure_task_code` (2, 4..6, 9..13, 17,
+   once), `check` (upload: 1, 3, 7, 8 first) and `check_stored` (revalidation: 14..16, the debugging bypass);
+   `rv_check.py` deleted, `rv_process` uses `check_stored`.
+2. **Not a ZIP** (task 8, error 218, in practice a cloud file): its own text `receiveFile.receiveFileCheck_bad_ext`,
+   with the file's name (`{1}`, receive_file passes `pd.received_original_name`).
+3. **Upload errors with a code:** `_log_issue` FATAL (was ERROR in 3 places) -> message only (the form came back
+   with an empty SEP list); OK goes back to the upload form (`dlgFormCloseAction = request.path`).
 ---

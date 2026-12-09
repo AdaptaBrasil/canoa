@@ -47,6 +47,8 @@ def _init_envvar_of_config(cfg: "DynamicConfig", fuse: Fuse):
         attribute_name = key[len(envvar_prefix) :]
         if not key.upper().startswith(envvar_prefix):
             pass
+        elif attribute_name.upper().startswith("DB_"):
+            pass  # CANOA_DB_* are read by _db_uri_from_params
         elif not hasattr(cfg, attribute_name):
             fuse.display.debug(f"Environment variable [{attribute_name}] is not a recognized attribute of `Config`, skipping.")
         elif not is_str_none_or_empty(value):
@@ -62,6 +64,35 @@ def _init_envvar_of_config(cfg: "DynamicConfig", fuse: Fuse):
             fuse.display.warn(f"Empty value for environment variable [{attribute_name}] ignored, retaining original value.")
 
 
+def _db_uri_from_params(fuse: Fuse) -> str:
+    """
+    Build SQLALCHEMY_DATABASE_URI from separate envvars, used only when
+    CANOA_SQLALCHEMY_DATABASE_URI is not informed:
+        CANOA_DB_HOST, CANOA_DB_PORT (5432), CANOA_DB_NAME, CANOA_DB_USER,
+        CANOA_DB_PASSWORD, CANOA_DB_SCHEMA (optional, sets the search_path)
+    The password needs no URL-encoding, URL.create escapes it.
+    """
+    from sqlalchemy.engine import URL
+    from ..helpers.py_helper import get_envvar
+
+    host = get_envvar("DB_HOST")
+    if is_str_none_or_empty(host):
+        return ""
+
+    schema = get_envvar("DB_SCHEMA")
+    url = URL.create(
+        drivername="postgresql",
+        username=get_envvar("DB_USER"),
+        password=get_envvar("DB_PASSWORD"),
+        host=host,
+        port=int(get_envvar("DB_PORT", "5432") or 5432),
+        database=get_envvar("DB_NAME"),
+        query={"options": f"-csearch_path={schema}"} if schema else {},
+    )
+    fuse.display.info(f"SQLALCHEMY_DATABASE_URI built from CANOA_DB_* envvars (host [{host}], schema [{schema or 'role default'}]).")
+    return url.render_as_string(hide_password=False)
+
+
 class DynamicConfig(BaseConfig):
     APP_MODE = None
 
@@ -75,6 +106,8 @@ class DynamicConfig(BaseConfig):
         # flask has config.from_prefixed_env() that is used in create_app
         # but I need one now, and displaying some msg.
         _init_envvar_of_config(self, fuse)
+        if is_str_none_or_empty(self.SQLALCHEMY_DATABASE_URI):
+            self.SQLALCHEMY_DATABASE_URI = _db_uri_from_params(fuse)
         fuse.display.info(f"The Config class was instantiated in {self.APP_MODE} mode.")
         self.TEMPLATES_FOLDER = _get_template_folder()
 

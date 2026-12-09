@@ -16,7 +16,7 @@
 - **Propose, then implement, one step at a time;** no file is written without Miguel's OK for that change.
 - **Browser check by Miguel** after each change, named by its menu path (eg "Setores Estratégicos › Edição").
   Before that, Claude tests what it can: compile, Jinja parse, node tests, read-only queries on `canoa_dev`.
-- **Commit:** an entry in `carranca/claude-mgd-fixes.md`, seals in `carranca/claude-certificate.txt`, the
+- **Commit:** an entry in `.tech-control/claude-mgd-fixes.md`, seals in `.tech-control/claude-certificate.txt`, the
   `APP_VERSION` bump, and the message approved by Miguel first (English, user-visible changes first).
   Work happens on `wip/canoa-ag-grid`, pushed; `master` follows it by fast-forward.
 
@@ -38,4 +38,4 @@
 - **Testing on Windows:** `USE_FAKE_VALIDATOR`, `USE_FAKE_REVALIDATION`, `VALIDATE_PROCESS_DEBUGGING`
   (`docs/run-canoa.md`). The files in a PC's `user_files/uploaded` are stand-ins, so a real revalidation only
   passes on the VM or with a copy of the real files.
-- **Task list:** `carranca/claude-mgd-fixes.md` ("Next jobs"); its fix entries leave with their commit.
+- **Task list:** `.tech-control/claude-mgd-fixes.md` ("Next jobs"); its fix entries leave with their commit.

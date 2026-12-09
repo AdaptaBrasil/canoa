@@ -42,7 +42,7 @@ def do_log_file(
 
             task = "handler"
             # one complete file per app start: RotatingFileHandler(maxBytes=10000, backupCount=1) kept only the
-            # last ~20 kB of a run, the older lines were overwritten (2026-12-03); the size: claude-mgd-fixes.md, task e
+            # last ~20 kB of a run, the older lines were overwritten (2026-12-03); the size: .tech-control/claude-mgd-fixes.md, task e
             handler = logging.FileHandler(full_name, encoding="utf-8")
             handler.setLevel(min_level)
             app.logger.addHandler(handler)

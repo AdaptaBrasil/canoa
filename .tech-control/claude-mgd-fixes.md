@@ -83,19 +83,21 @@ i. **Log: dd-24 hour wall-clock time per line** (Miguel's design, 2026-12-04; af
 j. **`[init]` "folder not found" warnings** (noted 2026-12-09, low priority): at the start of each validation
    `[init]` logs `[▲] The intermediate process folder '.../data' was not found` (and `report`), because the previous
    run's `[exit]` already removed them: the normal case, so not a warning (info, or no line at all).
+k. **Active users before a deploy** (noted 2026-12-09; **LAST: only once every other job is done**, Miguel): users close the tab instead of [Sair],
+   and a tab close cannot be caught reliably (`pagehide`/`sendBeacon` fire on every page change too, and on a crash
+   or sleep nothing fires). Instead, the last activity: every request stamps `user id -> time` (in memory, in the
+   existing `after_request`, or a `last_seen_at` column); "active" = seen in the last N minutes (eg 15), shown on the
+   debug info page or on [Ver últimos logs], to check before restarting the VM.
+   Considered and rejected (2026-12-09): clearing the reset token by activity (`last_seen_at` > token time), as the
+   trigger does on a real login: an old session alive on another PC would cancel a reset the user really needs.
+   The token stays as is (it expires by itself). A `last_seen_at` column needs a throttle (eg once per 5 min).
 
 ---
 
-## 2026-12-09 — β 6.24 reset link by the site's name; reset and logout log lines
+## 2026-12-09 — β 6.25 the review ledger moves to `.tech-control/`
 
-1. **Reset link 404** (Beth, 2026-12-07): the link was built from `SERVER_EXTERNAL_IP`, filled from
-   `checkip.amazonaws.com` (the public IP); on that IP the front server (IIS on Sommelier) only knows the site by
-   name -> HTTP.sys 404 + certificate warning. New `SERVER_EXTERNAL_HOST` (BaseConfig); `route_helper.get_external_host`
-   (replaces `is_external_ip_ready`; `requests.get` gets a 10 s timeout). VM: `CANOA_SERVER_EXTERNAL_HOST`.
-2. **Start-up check** `igniter._check_external_host`: the name's IP vs the public IP, a warning on a mismatch or an
-   unresolved name, and with no host in Production.
-3. **Link probe** (HTTP HEAD of the link) commented out: hairpin NAT, the VM cannot reach its own public address.
-4. **Log lines:** `[password_recovery]` reset link sent (user + host, never the token); logout (`private/routes.py`,
-   logged before `set_row`).
-5. **Start-up** first line `System started.` at `0:00.000` (`Display.print(at=)`); debug_info shows the external host.
+1. **`.tech-control/`** (hidden on the VM, out of the app's folder): `claude-certificate.txt` and `claude-mgd-fixes.md`
+   moved from `carranca/` (`git mv`); `check_claude_seals.py` reads the certificate there; CLAUDE.md, CLAUDE_mgd.md,
+   the certificate's header and a comment in `log_helper.py` name the new paths.
+2. **Next jobs:** j (`[init]` "not found" warnings) and k (active users before a deploy, LAST) noted.
 ---

@@ -166,8 +166,8 @@ on a Linux VM (production runs only on Linux; Windows is for development). Built
 
 ### Review ledger (Claude)
 
-- After a review or a real fix: an entry in `carranca/claude-mgd-fixes.md` (it leaves with its commit) and a seal
-  line in `carranca/claude-certificate.txt` (`path|date|crc32|model_id`) for each `.py`/`.j2`/`.js` changed;
+- After a review or a real fix: an entry in `.tech-control/claude-mgd-fixes.md` (it leaves with its commit) and a seal
+  line in `.tech-control/claude-certificate.txt` (`path|date|crc32|model_id`) for each `.py`/`.j2`/`.js` changed;
   `tools/check_claude_seals.py` (pre-commit hook) warns about stale seals. Never stamp the source files.
 
 ---

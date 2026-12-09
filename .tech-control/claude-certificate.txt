@@ -2,7 +2,7 @@
 #
 # Ledger of files Claude has reviewed for bugs/errors. Source files are kept
 # clean (no in-file stamp) -- the narrative of what was found/fixed lives in
-# claude-mgd-fixes.md instead. This ledger lets `tools/check_claude_seals.py`
+# claude-mgd-fixes.md (same folder) instead. This ledger lets `carranca/tools/check_claude_seals.py`
 # detect when a certified file has changed since its review, so the seal
 # can be treated as stale.
 #
@@ -18,10 +18,10 @@ carranca/models/public/user.py|2026-11-12|2dd83009|claude-fable-5-1
 carranca/private/IdToCode.py|2026-11-12|3dc8e61f|claude-fable-5-1
 carranca/__init__.py|2026-12-04|3cde7405|claude-opus-5-5
 carranca/config/BaseConfig.py|2026-12-09|9983ff44|claude-opus-5-5
-carranca/helpers/log_helper.py|2026-12-03|9026610c|claude-opus-5-5
+carranca/helpers/log_helper.py|2026-12-09|0e3ad109|claude-opus-5-5
 carranca/helpers/jinja_helper.py|2026-11-12|896464c4|claude-fable-5-1
 carranca/common/abort_handler.py|2026-11-12|66ad7735|claude-fable-5-1
-carranca/common/app_constants.py|2026-12-09|631a8897|claude-opus-5-5
+carranca/common/app_constants.py|2026-12-09|10fa167a|claude-opus-5-5
 carranca/private/spd_download.py|2026-11-12|50862907|claude-fable-5-1
 carranca/private/sep_ids_download.py|2026-11-12|28144feb|claude-fable-5-1
 carranca/private/received_files/download_record.py|2026-11-12|9f2bb774|claude-fable-5-1
@@ -118,3 +118,4 @@ carranca/private/validate_process/rv_check.py|2026-12-04|3db72fdc|claude-opus-5-
 carranca/private/validate_process/rv_process.py|2026-12-04|739faed9|claude-opus-5-5
 carranca/private/validate_process/spdata.py|2026-12-04|cbee30f5|claude-opus-5-5
 carranca/public/routes.py|2026-12-04|67423477|claude-opus-5-5
+carranca/tools/check_claude_seals.py|2026-12-09|0377f6d6|claude-opus-5-5

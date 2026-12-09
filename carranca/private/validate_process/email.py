@@ -1,57 +1,79 @@
 """
 Sixth and final step:
-    Send an email to the user, attach the validation report.
+    Send an email with the validation report attached, to:
+        - a received file (upload or link): the user, cc adm (`report_email_cc`)
+        - a stored file (revalidation):
+            - debug mode: the user who started it only (never real managers)
+            - SEP has a manager: the manager, cc adm
+            - SEP has no manager: adm, no cc
+            - no manager & no adm: the user who started it
 
 Part of Canoa `File Validation` Processes
 
-Equipe da Canoa -- 2024
+Equipe da Canoa -- 2024 —— 12.2026
 mgd
 """
 
 # cSpell:ignore
 
+from typing import Any, Tuple
+
 from .Cargo import Next_Cargo, Cargo
-from ...models.private.user_data_files import UserDataFiles
+from ...helpers.py_helper import is_str_none_or_empty, now_as_text, now
+from ...helpers.email_helper import RecipientsDic, RecipientsList, send_email
 from ...common.app_context_vars import sidekick
 from ...common.app_error_assistant import ModuleErrorCode
-from ...helpers.py_helper import now_as_text, now
-from ...helpers.email_helper import RecipientsDic, RecipientsList, send_email
+from ...models.private.user_data_files import UserDataFiles
 
 
-def email(cargo: Cargo, user_report_full_name) -> Next_Cargo:
-    """
-    Send an email to the user with the
-    data_validate report attached.
-    """
+def _recipients(cargo: Cargo, proc: str) -> Tuple[str, RecipientsDic]:
+    """(greet_name, recipients) of the report email"""
+    user = cargo.user
+    to_user = RecipientsList(user.email, user.name)
+    adm_cc = cargo.validate_process_cfg.report_email_cc
+    report_recipient: Any = cargo.report_recipient  # duck-typed: name, email (revalidate_file._Recipient)
+    if cargo.pd.file_was_received:
+        return user.name, RecipientsDic(to=to_user, cc=adm_cc)
+    elif cargo.in_debug_mode:  # never email real managers from a test run
+        sidekick.display.warn(f"{proc}Debug mode: the report goes to {user.name}, not to the SEP's manager.")
+        return user.name, RecipientsDic(to=to_user)
+    elif report_recipient is not None:
+        to_manager = RecipientsList(report_recipient.email, report_recipient.name)
+        return report_recipient.name, RecipientsDic(to=to_manager, cc=adm_cc)
+    elif is_str_none_or_empty(adm_cc):
+        sidekick.display.warn(f"{proc}No manager and no adm cc: the report goes to {user.name}.")
+        return user.name, RecipientsDic(to=to_user)
+    else:
+        return user.name, RecipientsDic(to=adm_cc)
+
+
+def email(cargo: Cargo, user_report_full_name: str) -> Next_Cargo:
+    """`cargo.email_texts`: the DB texts section; `cargo.report_recipient`: rv's SEP manager or None"""
     proc = "[email]: "
-    error_code = 0
+    what = "validation" if cargo.pd.file_was_received else "revalidation"
     msg_exception = ""
     task_code = 0
     try:
         cargo.email_started_at = now()
         task_code += 1  # 1
+        greet_name, recipients = _recipients(cargo, proc)
         email_body_params = {
-            "user": cargo.user.name,
+            "user": greet_name,
             "receipt": cargo.pd.user_receipt,
             "when": now_as_text(),
+            "version": cargo.validator_version,
+            "sep": cargo.sep_data.fullname,  # a manager can have several SEPs
         }
-        send_file = user_report_full_name
-        recipients = RecipientsDic(
-            to=RecipientsList(cargo.user.email, cargo.user.name),
-            cc=cargo.receive_file_cfg.report_email_cc,
-        )
 
         task_code += 1  # 2
-        send_email(recipients, "uploadedFile_email", email_body_params, send_file)
-        sidekick.display.info(f"{proc}An email was sent to the user with the result of the validation.")
+        send_email(recipients, cargo.email_texts, email_body_params, user_report_full_name)
+        # only the addresses ("email,name" items, ";" separated)
+        cargo.report_sent_to = ", ".join(item.split(",")[0].strip() for item in recipients.to.list())
+        sidekick.display.info(f"{proc}An email was sent to [{recipients.to}] with the result of the {what}.")
 
-        task_code += 2  # 3
-        UserDataFiles.update(
-            cargo.table_udf_key,
-            h_email_started_at=cargo.email_started_at,
-            email_sent=True,
-        )
-        sidekick.display.info(f"{proc}The validation process DB record was updated with the email info.")
+        task_code += 2  # 4
+        UserDataFiles.update(cargo.table_udf_key, h_email_started_at=cargo.email_started_at, email_sent=True)
+        sidekick.display.info(f"{proc}The {what} process DB record was updated with the email info.")
         task_code = 0  # !important
     except Exception as e:
         task_code += 5

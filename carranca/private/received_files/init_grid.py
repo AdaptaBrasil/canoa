@@ -74,7 +74,7 @@ def init_grid(for_user: int) -> Jinja_Template:
         task_code += 1  # 11 611
         jHtml = process_template(
             tmpl_ffn,
-            files_rec=file_recs,
+            grid_rows=file_recs,  # `grid_rows`: layouts/grid.html.j2 writes the grid's data as `Canoa.grid`
             users_list=users_list,
             fi=fi.with_icon("download_file"),
             **ui_db_texts.data(),

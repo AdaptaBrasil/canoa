@@ -45,19 +45,14 @@ mgd
 {# ╒══════════════ Grid JavaScript ══════════════╕ #}
 {% block grid_blc_javascript %}
 
+{# the data of the grid (`Canoa.grid`, with its `cargo`) and canoa_ag_grid.js come from the layout, sep_grid.py passes `grid_rows` #}
 <script>
-    const colMeta = {{ grid_col_meta | tojson | safe }};
-    const colCode = colMeta[0].n;
-    const colIconUrl = colMeta[1].n;
-
-    const gridRows = {{ sep_data | tojson | safe }};
-    const cargoKeys = {{ cargo_keys | tojson }};
-    const gridID = '{{ grid_id }}';
-    const userIsPower = {{ jinja_user().power | tojson }};
+    // form_link_action posts the active row: it still reads these two globals (as the grids not yet converted)
+    const cargo = Canoa.grid.cargo;
+    const cargoKeys = Canoa.grid.cargoKeys;
+    // page only (sep_grid.js): the dialog's icon follows the active row, [Baixar] needs its spatial data
     const btnDownloadId = '{{ do_btn_id(cargo_keys.download, grdBtnDownload) }}';
-    const initRow = {{ grid_init_row | default (0) }};
-    const cargo = { [cargoKeys.action]: '', [cargoKeys.row_index]: initRow, [cargoKeys.code]: '' };
-    const icon = /** @type {HTMLImageElement} */(document.getElementById('{{ dlg_icon_id }}'));
+    const iconId = '{{ dlg_icon_id }}';
 
     {% from "includes/_action_forms_and_btns.js.j2" import form_link_action %}
     {{ form_link_action(dlg_post_form_id, form_cargo_id) }}

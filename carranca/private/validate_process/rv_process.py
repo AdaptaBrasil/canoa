@@ -1,13 +1,13 @@
 """
 Performs the revalidation process of a file already stored:
     1. rv_check:    verify that the stored file still has the same size & crc32; check infrastructure
-    2. rv_register: link the stored file under a new ticket & save process info in DB.users_files
+    2. Register:    link the stored file under a new ticket & save process info in DB.users_files
     3. Unzip:       unzip the stored file to the data_tunnel shared folder
     4. Spdata:      export the SEP's *current* spatial data for `data_validate`
     5. Submit:      send the unzipped files to `data_validate` and wait for the report
-    6. rv_email:    send the validation report to the SEP's current manager (cc adm) or to adm
+    6. Email:       send the validation report to the SEP's current manager (cc adm) or to adm
 
-    Steps 3..5 are the same modules of process.py.
+    Steps 2..6 are the same modules of process.py.
     The process runs as `app_user`, the user responsible for starting it (folders, lock, `id_users`),
     only the stored file (`src_full_name`) is in the folder of the user who sent it.
     The loop & final DB update mirror process.py (TODO: merge them, process(modules=...)).
@@ -34,11 +34,11 @@ from .Cargo import Cargo, Next_Cargo
 from .ProcessData import ProcessData
 
 from .rv_check import rv_check
-from .rv_register import rv_register
+from .register import register
 from .unzip import unzip
 from .spdata import spdata
 from .submit import submit
-from .rv_email import rv_email
+from .email import email
 
 # process_version String(12): the `rv` prefix marks a revalidation record
 RV_PROCESS_VERSION = "rv2026.11.06"
@@ -58,7 +58,7 @@ def rv_process(
     returns (error_code, msg_error, msg_exception, cargo), as each module does, eg:
         cargo.validated: the validation finished (set by submit.py), only then
                          the file becomes the SEP's current one (see vw_export_data_files)
-        cargo.report_sent_to: the report's "to" addresses (set by rv_email.py)
+        cargo.report_sent_to: the report's "to" addresses (set by email.py)
     """
     from ...common.app_context_vars import sidekick
 
@@ -100,7 +100,7 @@ def rv_process(
 
     sidekick.display.info(_log(f"The revalidation process of [{src_full_name}] has begun"))
 
-    for current_module in [rv_check, rv_register, unzip, spdata, submit, rv_email]:
+    for current_module in [rv_check, register, unzip, spdata, submit, email]:
         current_module_name = current_module.__name__
         try:
             cargo, next_module_params = _get_next_params(cargo)

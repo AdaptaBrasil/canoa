@@ -1,0 +1,121 @@
+# Claude review certificate — Canoa
+#
+# Ledger of files Claude has reviewed for bugs/errors. Source files are kept
+# clean (no in-file stamp) -- the narrative of what was found/fixed lives in
+# claude-mgd-fixes.md (same folder) instead. This ledger lets `carranca/tools/check_claude_seals.py`
+# detect when a certified file has changed since its review, so the seal
+# can be treated as stale.
+#
+# Format (pipe-delimited, one entry per file):
+#   relative/path/from/repo/root.py|YYYY-MM-DD|crc32_hex|model_id
+#
+# crc32_hex is zlib.crc32() of the full file content at the time of the
+# review, formatted as 8 lowercase hex digits.
+# model_id is the Claude model that did the review (e.g. claude-opus-5-5);
+# entries before 2026-10-24 have no model_id (unknown).
+
+carranca/models/public/user.py|2026-11-12|2dd83009|claude-fable-5-1
+carranca/private/IdToCode.py|2026-11-12|3dc8e61f|claude-fable-5-1
+carranca/__init__.py|2026-12-04|3cde7405|claude-opus-5-5
+carranca/config/BaseConfig.py|2026-12-09|9983ff44|claude-opus-5-5
+carranca/helpers/log_helper.py|2026-12-09|0e3ad109|claude-opus-5-5
+carranca/helpers/jinja_helper.py|2026-11-12|896464c4|claude-fable-5-1
+carranca/common/abort_handler.py|2026-11-12|66ad7735|claude-fable-5-1
+carranca/common/app_constants.py|2026-12-09|10fa167a|claude-opus-5-5
+carranca/private/spd_download.py|2026-11-12|50862907|claude-fable-5-1
+carranca/private/sep_ids_download.py|2026-11-12|28144feb|claude-fable-5-1
+carranca/private/received_files/download_record.py|2026-11-12|9f2bb774|claude-fable-5-1
+carranca/main.py|2026-12-02|c3120bf5|claude-opus-5-5
+carranca/private/spd_analysis.py|2026-11-11|e69bac8e|claude-sonnet-5-5
+carranca/static/js/sep_validate.js|2026-12-02|e31add4f|claude-opus-5-5
+carranca/helpers/dv_version_helper.py|2026-12-02|52a41968|claude-opus-5-5
+carranca/public/display_html.py|2026-11-10|66f0e559|claude-sonnet-5-5
+carranca/common/igniter.py|2026-12-09|c963b8ba|claude-opus-5-5
+carranca/common/Args.py|2026-11-09|2e25cdc1|claude-sonnet-5-5
+carranca/private/validate_process/submit.py|2026-12-04|a3ad095a|claude-opus-5-5
+carranca/common/Sidekick.py|2026-11-12|823a25e6|claude-fable-5-1
+carranca/private/sep_validate.py|2026-12-03|1430684a|claude-opus-5-5
+carranca/private/received_files/fetch_records.py|2026-11-06|04c75d33|claude-opus-5-5
+carranca/private/scm_export_ui_display.py|2026-11-06|c6aaaec3|claude-opus-5-5
+carranca/private/sep_mgmt/sep_mgmt.py|2026-12-03|31de1fe5|claude-opus-5-5
+carranca/private/sep_log_grid.py|2026-12-01|98ea0adc|claude-opus-5-5
+carranca/common/UIDBTexts.py|2026-12-04|3c99befb|claude-opus-5-5
+carranca/common/Display.py|2026-12-09|62fd2731|claude-opus-5-5
+carranca/common/app_context_vars.py|2026-12-04|5e8be416|claude-opus-5-5
+carranca/common/UITextsKeys.py|2026-11-12|7de30a99|claude-fable-5-1
+carranca/private/received_files/init_grid.py|2026-12-01|d1ccbcd6|claude-opus-5-5
+carranca/models/private/sep.py|2026-08-13|ac2dded1
+carranca/templates/private/sep_log_grid.html.j2|2026-11-30|b8c1eae0|claude-opus-5-5
+carranca/templates/includes/grid-body.html.j2|2026-07-21|fa061c9e
+carranca/templates/layouts/dialog.html.j2|2026-12-04|a126573a|claude-opus-5-5
+carranca/templates/includes/_action_forms_and_btns.html.j2|2026-11-12|39ac0610|claude-fable-5-1
+carranca/templates/private/sep_validate.html.j2|2026-11-30|d1d647d3|claude-opus-5-5
+carranca/templates/layouts/prompt.html.j2|2026-07-20|161521be
+carranca/private/sep_grid.py|2026-12-01|91ecd061|claude-opus-5-5
+carranca/private/sep_new_edit.py|2026-12-01|27e14af6|claude-opus-5-5
+carranca/private/scm_new_edit.py|2026-12-03|0dfe1928|claude-opus-5-5
+carranca/private/spd_new_edit.py|2026-12-03|be581f12|claude-opus-5-5
+carranca/private/spd_grid.py|2026-12-01|820fda87|claude-opus-5-5
+carranca/private/scm_grid.py|2026-12-01|457db37e|claude-opus-5-5
+carranca/private/scm_create.py|2026-08-13|5c7f242a
+carranca/private/SepIconMaker.py|2026-07-20|b478d5f4
+carranca/templates/private/sep_grid.html.j2|2026-12-01|8c8b2fb3|claude-opus-5-5
+carranca/config/ExportProcessConfig.py|2026-07-24|f19d7ad1
+carranca/private/scm_data.py|2026-07-24|cd0feb1f
+carranca/private/scm_export_db.py|2026-12-04|0cb1befc|claude-opus-5-5
+carranca/templates/private/spd_grid.html.j2|2026-12-01|b45765bd|claude-opus-5-5
+carranca/templates/private/scm_export_ui_display.html.j2|2026-08-14|4fee89e2
+carranca/helpers/route_helper.py|2026-12-09|bb07c1a4|claude-opus-5-5
+carranca/common/ups_handler.py|2026-12-03|34118fd6|claude-opus-5-5
+carranca/helpers/js_consts_helper.py|2026-07-20|7bafe949
+carranca/static/js/canoa_ag_grid.js|2026-12-03|7a0c54e4|claude-opus-5-5
+carranca/tools/canoa_ag_grid_test.js|2026-12-03|7ac231b3|claude-opus-5-5
+carranca/templates/layouts/grid.html.j2|2026-12-02|1cca8119|claude-opus-5-5
+carranca/static/js/sep_log_grid.js|2026-11-30|230cde99|claude-opus-5-5
+carranca/public/debug_info.py|2026-12-09|2f2ea11d|claude-opus-5-5
+carranca/config/ValidateProcessConfig.py|2026-12-04|e7dc1f4b|claude-opus-5-5
+carranca/helpers/file_helper.py|2026-12-04|ea542301|claude-opus-5-5
+carranca/helpers/uiact_helper.py|2026-12-01|2df302e5|claude-opus-5-5
+carranca/private/routes.py|2026-12-09|7bd131bd|claude-opus-5-5
+carranca/static/js/received_files_mgmt.js|2026-12-01|286050bb|claude-opus-5-5
+carranca/static/js/scm_export_ui_display.js|2026-12-01|58583af6|claude-opus-5-5
+carranca/static/js/scm_grid.js|2026-12-01|ed836349|claude-opus-5-5
+carranca/static/js/sep_grid.js|2026-12-01|70c0ca3b|claude-opus-5-5
+carranca/static/js/sep_mgmt.js|2026-12-01|6284980c|claude-opus-5-5
+carranca/static/js/spd_grid.js|2026-12-01|1c3cbfc7|claude-opus-5-5
+carranca/static/js/ts-check.js|2026-12-01|4dae8dc5|claude-opus-5-5
+carranca/templates/includes/grid-header.html.j2|2026-12-01|b447639b|claude-opus-5-5
+carranca/templates/private/received_files_mgmt.html.j2|2026-12-01|ae411a86|claude-opus-5-5
+carranca/templates/private/scm_grid.html.j2|2026-12-01|9c43aa10|claude-opus-5-5
+carranca/templates/private/sep_mgmt.html.j2|2026-12-01|0a413ee7|claude-opus-5-5
+carranca/helpers/db_helper.py|2026-12-01|e65acbfc|claude-opus-5-5
+carranca/helpers/main_menu_helper.py|2026-12-02|770ab798|claude-opus-5-5
+carranca/templates/includes/navigator.html.j2|2026-12-02|4e769da6|claude-opus-5-5
+carranca/templates/includes/main_menu.html.j2|2026-12-03|12dc3ba3|claude-opus-5-5
+carranca/templates/includes/main_menu.json.j2|2026-12-03|d9b8e423|claude-opus-5-5
+carranca/tools/encode-for-ui_items-table.py|2026-12-02|fdf46c36|claude-opus-5-5
+carranca/tools/main_menu_writer.py|2026-12-02|00f75609|claude-opus-5-5
+carranca/private/access_control/email_addr_process.py|2026-12-03|bbc1327a|claude-opus-5-5
+carranca/private/receive_file.py|2026-12-04|955e2a18|claude-opus-5-5
+carranca/public/access_control/password_recovery.py|2026-12-09|5df2e1ba|claude-opus-5-5
+carranca/public/access_control/password_reset.py|2026-12-03|619416d6|claude-opus-5-5
+carranca/common/app_error_assistant.py|2026-12-03|fb732d4b|claude-opus-5-5
+carranca/config/FormIcons.py|2026-12-03|5322760c|claude-opus-5-5
+carranca/private/AppUser.py|2026-12-03|c28eccc7|claude-opus-5-5
+carranca/private/log_file_download.py|2026-12-04|050ca805|claude-opus-5-5
+carranca/private/log_file_grid.py|2026-12-04|b7943e86|claude-opus-5-5
+carranca/static/js/log_file_grid.js|2026-12-03|513c95a1|claude-opus-5-5
+carranca/templates/private/log_file_grid.html.j2|2026-12-03|4946695c|claude-opus-5-5
+carranca/helpers/dwnLd_goo_helper.py|2026-12-04|997341e6|claude-opus-5-5
+carranca/helpers/dwnLd_pub_helper.py|2026-12-04|d63d28b3|claude-opus-5-5
+carranca/private/revalidate_file.py|2026-12-04|936e49ea|claude-opus-5-5
+carranca/private/validate_process/Cargo.py|2026-12-04|c21df06f|claude-opus-5-5
+carranca/private/validate_process/ProcessData.py|2026-12-04|095f5cd5|claude-opus-5-5
+carranca/private/validate_process/check.py|2026-12-04|78b15ebf|claude-opus-5-5
+carranca/private/validate_process/email.py|2026-12-04|95defd31|claude-opus-5-5
+carranca/private/validate_process/register.py|2026-12-04|42286572|claude-opus-5-5
+carranca/private/validate_process/rv_check.py|2026-12-04|3db72fdc|claude-opus-5-5
+carranca/private/validate_process/rv_process.py|2026-12-04|739faed9|claude-opus-5-5
+carranca/private/validate_process/spdata.py|2026-12-04|cbee30f5|claude-opus-5-5
+carranca/public/routes.py|2026-12-04|67423477|claude-opus-5-5
+carranca/tools/check_claude_seals.py|2026-12-09|0377f6d6|claude-opus-5-5

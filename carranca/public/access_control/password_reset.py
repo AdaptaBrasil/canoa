@@ -8,15 +8,16 @@ mgd
 
 # cSpell:ignore wtforms passwordreset
 from datetime import datetime
-from ...models.public.user import User
-from ...config.FormIcons import FormIcons as fi
 from ...private.wtforms import ChangePassword
-from ...common.ups_handler import get_ups_jHtml
+from ...config.FormIcons import FormIcons as fi
 from ...helpers.pw_helper import hash_password
-from ...helpers.py_helper import elapsed_hours, to_str
+from ...helpers.py_helper import elapsed_hours, is_str_none_or_empty, to_str
+from ...models.public.user import User
+from ...common.ups_handler import get_ups_jHtml
 from ...helpers.jinja_helper import process_template
 from ...helpers.route_helper import get_form_input_value, init_response_vars, get_account_response_data
-from ...common.app_error_assistant import ModuleErrorCode
+from ...helpers.js_consts_helper import js_form_sec_check
+from ...common.app_error_assistant import AppStumbled, ModuleErrorCode
 
 
 def password_reset(token):
@@ -44,6 +45,12 @@ def password_reset(token):
             ui_db_texts.set_msg_error("invalidToken")
         elif is_get:
             pass
+        elif not is_str_none_or_empty(msg_error_key := js_form_sec_check(expect_authenticated=False)):
+            # a POST without a valid security token (missing or expired): the password is not changed
+            # rare edge: a user already logged in who opens the reset link gets the token with his own id,
+            # this check expects the anonymous one, so the reset is refused (log out first, then use the link)
+            _, msg_error = ui_db_texts.set_msg_error(msg_error_key)
+            raise AppStumbled(msg_error, task_code, True, True)
         elif not sidekick.config.DB_len_val_for_pw.check(password):
             ui_db_texts.set_msg_warn("invalidPasswordLength", (sidekick.config.DB_len_val_for_pw.min, sidekick.config.DB_len_val_for_pw.max))
         elif password != confirm_password:

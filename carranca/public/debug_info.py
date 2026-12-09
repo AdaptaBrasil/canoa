@@ -7,11 +7,11 @@ mgd
 """
 
 # cSpell:ignore sqlalchemy
-from typing import List, Tuple
+from typing import Dict
 from ..config.DynamicConfig import DynamicConfig
 
 
-def get_debug_info(app, config: DynamicConfig) -> List[Tuple[str, str]]:
+def get_debug_info(app, config: DynamicConfig) -> Dict[str, Dict[str, str]]:
     from os import getcwd
     from flask import __version__ as flask_version
     from jinja2 import __version__ as jinja2_version
@@ -21,19 +21,24 @@ def get_debug_info(app, config: DynamicConfig) -> List[Tuple[str, str]]:
     from ..helpers.py_helper import coalesce, is_str_none_or_empty
     from ..common.app_constants import APP_NAME, APP_VERSION
 
-    """App & and main packages version"""
-    result = []
+    """App & and main packages version, by section: {section: {name: value}} (main.py prints it as JSON)"""
+    result: Dict[str, Dict[str, str]] = {}
+    section: Dict[str, str] = {}
     ml = 0
     vl = 0
+
+    def _section(name):
+        nonlocal section
+        section = result[name] = {}
 
     def _add(name, value):
         nonlocal ml, vl  # int, float, bool, str, tuples... are immutables
         ml = len(name) if ml < len(name) else ml
         v = str(value)
         vl = len(v) if vl < len(v) else vl
-        result.append((name, v))
+        section[name] = v
 
-    _add(f"{APP_NAME} Configuration", "")
+    _section(f"{APP_NAME} Configuration")
     _add("Version", APP_VERSION)
     _add("Mode", config.APP_MODE)
     _add("Debug", config.APP_DEBUGGING)
@@ -44,10 +49,11 @@ def get_debug_info(app, config: DynamicConfig) -> List[Tuple[str, str]]:
     _add("App path", config.APP_PATH)
     _add("Database address", config.SQLALCHEMY_DATABASE_URI)
     _add("Server 'name'", config.SERVER_ADDRESS)
+    _add("External host", coalesce(config.SERVER_EXTERNAL_HOST, "<none: uses the IP>"))
     _add("External address ", coalesce(config.SERVER_EXTERNAL_IP, "<set on demand>"))
     _add("External port", coalesce(config.SERVER_EXTERNAL_PORT, "<none>"))
 
-    _add("Main versions", "")
+    _section("Main versions")
     _add("OS", f"{uname().system} v {uname().version} on {uname().node}")
     _add("Python", python_version())
     _add("Flask Login", flask_login_version)
@@ -55,7 +61,7 @@ def get_debug_info(app, config: DynamicConfig) -> List[Tuple[str, str]]:
     _add("Jinja2", jinja2_version)
     _add("Flask", flask_version)
 
-    _add("Flask", "")
+    _section("Flask")
     _add("Name", app.name)
     _add("DEBUG", app.debug)
     _add("TESTING", app.testing)

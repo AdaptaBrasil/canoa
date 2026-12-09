@@ -42,11 +42,11 @@ def check(cargo: Cargo, file_data: object | str, valid_ext: List[str]) -> Next_C
             task_code = 2
         elif is_str_none_or_empty(cs.received_file_name):
             task_code = 3
-        elif is_str_none_or_empty(cargo.receive_file_cfg.output_file.name):
+        elif is_str_none_or_empty(cargo.validate_process_cfg.output_file.name):
             task_code = 4
-        elif is_str_none_or_empty(cargo.receive_file_cfg.output_file.ext):
+        elif is_str_none_or_empty(cargo.validate_process_cfg.output_file.ext):
             task_code = 5
-        elif is_str_none_or_empty(cargo.receive_file_cfg.spd_data_file.name) and (cargo.sep_data.spd_id > 0):
+        elif is_str_none_or_empty(cargo.validate_process_cfg.spd_data_file.name) and (cargo.sep_data.spd_id > 0):
             task_code = 6
         elif len(cs.received_file_name) > file_name_max_len:
             task_code = 7
@@ -62,6 +62,10 @@ def check(cargo: Cargo, file_data: object | str, valid_ext: List[str]) -> Next_C
             task_code = 12
         elif not file_must_exist(cs.path.batch_full_name, cs.path.batch_source_name, True):
             task_code = 13
+        elif cargo.validate_process_cfg.use_fake_validator and not file_must_exist(
+            cs.path.fake_report_full_name, cs.path.fake_report_source_name, True
+        ):
+            task_code = 17  # to complete the fake process, its report must be found in data_tunnel
         else:
             task_code = 0
 

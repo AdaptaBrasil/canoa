@@ -13,13 +13,13 @@ mgd
 from __future__ import annotations
 
 from http import HTTPStatus
-from flask import Blueprint, request, make_response, abort
+from flask import Blueprint, request, abort
 from typing import TypeAlias, Callable, Tuple, cast
 from datetime import datetime
 from sqlalchemy import func
 from flask_login import current_user
 
-from ..helpers.py_helper import is_str_none_or_empty, to_str
+from ..helpers.py_helper import is_str_none_or_empty, now_as_iso, to_str
 from ..helpers.pw_helper import internal_logout, nobody_is_logged
 from ..common.ups_handler import ups_handler
 from ..helpers.uiact_helper import UiActResponse, UiActResponseProxy, UiActResponseKeys
@@ -75,13 +75,14 @@ def test_backend_msg():
 
 
 # === Private Routes =======================================
-@bp_private.before_request
-def set_no_cache():
-    """Prevent caching of private pages, so after logout, the user cannot return to navigator."""
-    response = make_response()
+@bp_private.after_request
+def set_no_cache(response: Flask_Response) -> Flask_Response:
+    """Prevent caching of private pages, so after logout, the user cannot return to navigator.
+    2026-12-04: was a before_request that built a response of its own and discarded it (headers never sent)."""
     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     response.headers["Pragma"] = "no-cache"
     response.headers["Expires"] = "0"
+    return response
 
 
 @bp_private.route("/home")
@@ -186,7 +187,7 @@ def grid_route(code: str, editor_name: str, download: Call_Args, show_grid: Call
     if jHtmlError:
         jHtmlOrResp = jHtmlError
     elif uiact_rsp and uiact_rsp.code == UiActResponseProxy.show:
-        jHtmlOrResp = show_grid()
+        jHtmlOrResp = show_grid(uiact_rsp.active_code)  # the row to start on, "" = the first
     elif uiact_rsp:
 
         def _goto(item_code: str) -> Flask_Response:
@@ -360,6 +361,34 @@ def spd_grid(code: str = "?"):
     from .spd_download import download_rec
 
     return grid_route(code, "spd_edit", download_rec, get_spd_grid)
+
+
+@bp_private.route("/log_file/<name>", methods=[MTD_GET])
+def log_file(name: str):
+    """A log file's download: the link in a message's tech line (power users only, checked in download_log_file)"""
+    if nobody_is_logged():
+        return redirect_to(login_route())
+
+    from .log_file_download import download_log_file
+
+    return download_log_file(name)
+
+
+@bp_private.route("/log_file_grid/<code>", methods=MTD_BOTH)
+def log_file_grid(code: str = "?"):
+    """Menu Documentos › Ver últimos logs: the newest log files, [Baixar] the active one (power users only)"""
+    if nobody_is_logged():
+        return redirect_to(login_route())
+
+    from ..common.app_context_vars import app_user
+
+    if not app_user.is_power:
+        abort(HTTPStatus.FORBIDDEN)
+
+    from .log_file_grid import get_log_file_grid
+    from .log_file_download import download_log_file
+
+    return grid_route(code, "", download_log_file, get_log_file_grid)
 
 
 @bp_private.route("/spd_edit/<code>", methods=MTD_BOTH)
@@ -574,6 +603,8 @@ def logout() -> Flask_Response:
             pass
         elif user := User.get_where_name_is(current_user.username):
             user.last_logout_at = func.now()
+            # logged before set_row: after saving, the user's fields can no longer be read (as in login.py)
+            sidekick.display.info(f"{user.username} [id: {user.id}] logged out [{now_as_iso()}].")
             User.set_row(user)
     except Exception as e:
         sidekick.display.error(f"Error logging out user {current_user.id} logout: [{e}].")

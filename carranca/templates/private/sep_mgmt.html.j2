@@ -44,38 +44,22 @@ mgd
 is a constant reference, but its contents(the array) can be modified.
 Create a copy of user_list(or empty array), then add (itemNone)
 
-* colMeta*
-0: { h: "", n: "sep_id" }
-1: { h: "", n: "file_url" }
-2: { h: "", n: "user_curr" } current manager
-3: { h: "Setor Estratégico", n: "sep_fullname" }
-4: { h: "Gestor", n: "user_new" } new manager
-5: { h: "Atribuído em", n: "assigned_at" }
-6: { h: "Visível",, n: "visible" }
-​#}
-​
+* gridCols *
+the column names, from keys_values.py SepMgmtGridCols: sep_mgmt.js finds its columns by name,
+not by their position in colMeta (the DB's colMetaInfo order)
+#}
+{# the data of the grid (`Canoa.grid`) and canoa_ag_grid.js come from the layout, sep_mgmt.py passes `grid_rows` #}
 <script>
-    const colMeta = {{ grid_col_meta | tojson | safe }};
-    const colUserCurr = colMeta[1].n;
-    const colIconUrl = colMeta[2].n;
-    const colUserNew = colMeta[4].n;
-
-    const gridRows = ({{ sep_data | tojson | safe }}).map(item => {
-        item.assigned_at = item.assigned_at ? new Date(item.assigned_at) : null;
-        return item;
-    });
+    const gridCols = {{ grid_cols | tojson }};
+    const colUserCurr = gridCols.usr_curr;  // the current manager (hidden)
+    const colUserNew = gridCols.usr_new;    // the new one, edited in the grid
     const itemNone = '{{ itemNone }}';
     const userList = [...{{ user_list | tojson }}, itemNone];
-    const cargoKeys = {{ cargo_keys | tojson }};
-    const gridID = '{{ grid_id }}';
+    const cargoKeys = {{ save_keys | tojson }};  // doGridCargo's keys, parsed by sep_mgmt/save_to_db.py
     const iconID = '{{ dlg_icon_id }}';
     const respID = '{{ form_cargo_id }}';
     const btnGridSubmit = /** @type {HTMLInputElement} */(document.getElementById('{{dlg_post_btn_id}}'));
-    const userLocale = '{{ userLocale  }}';
-    const initRow = {{ grid_init_row | default (0) }};
-    const cargo = { [cargoKeys.action]: '', [cargoKeys.row_index]: initRow, [cargoKeys.code]: '' };
     const logRoutePrefix = '{{ private_route("sep_log_grid", code="~") }}'.replace('~', '');
-
 </script>
 <script src="{{static_route('js/sep_mgmt.js')}}"></script>
 {% endblock grid_blc_javascript %}

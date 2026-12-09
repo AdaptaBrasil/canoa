@@ -81,8 +81,8 @@ document.addEventListener('DOMContentLoaded', () => {
 //-------------
 // == Ag Grid
 const gridOptions = {
-    // rowSelection: { mode: 'singleRow', checkboxes: false },
-    rowSelection: 'single',
+    // the object syntax of ag-grid 32.2+ (#91), as canoa_ag_grid.js selectionOptions
+    rowSelection: { mode: 'singleRow', checkboxes: false, enableClickSelection: true },
     onGridReady: (params) => {
         const firstRow = cargo ? params.api.getDisplayedRowAtIndex(cargo[cargoKeys.row_index]) : null;
         setTimeout(() => { firstRow?.setSelected(true); setActiveRow(firstRow, firstRow?.rowIndex) }, 20);

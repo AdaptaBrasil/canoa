@@ -220,16 +220,16 @@ def download_public_google_file(
             downloader = MediaIoBaseDownload(f, request, chunksize=cs)
             task_code += 1  # 17
             done = False
-            sidekick.display.info(f"download: The download of the file [{file_full_path}] has begun.")
+            sidekick.display.info(f"[download]: The download of the file [{file_full_path}] has begun.")
             # file_crc32 = crc32(b'')  # Initialize CRC32 checksum
             while done is False:
                 status, done = downloader.next_chunk()
                 # TODO find how: file_crc32 = crc32(status, file_crc32)
                 if status:
-                    sidekick.display.debug("download: progress %d%%." % int(status.progress() * 100))
+                    sidekick.display.debug("[download]: progress %d%%." % int(status.progress() * 100))
 
         task_code = 0
-        sidekick.display.info("download: The file was downloaded.")
+        sidekick.display.info("[download]: The file was downloaded.")
     except Exception as e:
         msg_error = f"An error occurred while downloading the file. Task code {task_code}, message '{e}'.)"
         sidekick.display.error(msg_error)

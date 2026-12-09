@@ -11,15 +11,18 @@ mgd 2025.10.29 -- 2026.03.20
 from typing import Tuple, cast
 from datetime import datetime, timedelta
 from flask_wtf import FlaskForm
-
 from ..wtforms import EmailTokenForm
 from ...config.FormIcons import FormIcons as fi
+from ...helpers.py_helper import is_str_none_or_empty, generate_random, crc16
 from ...models.public.user import User
 from ...common.ups_handler import get_ups_jHtml
-from ...helpers.py_helper import is_str_none_or_empty, generate_random, crc16
 from ...helpers.types_helper import Usual_Dict
 from ...helpers.jinja_helper import Jinja_Rendered, process_template
 from ...helpers.email_helper import RecipientsDic, RecipientsList, send_email
+from ...common.app_context_vars import sidekick
+from ...helpers.js_consts_helper import js_form_sec_check
+from ...common.app_error_assistant import AppStumbled, ModuleErrorCode
+from ...helpers.ui_db_texts_manager import UITextsKeys, MSG_DEFAULT
 from ...helpers.route_helper import (
     get_account_response_data,
     get_form_input_value,
@@ -27,9 +30,6 @@ from ...helpers.route_helper import (
     private_route,
     is_method_get,
 )
-from ...common.app_context_vars import sidekick
-from ...common.app_error_assistant import ModuleErrorCode
-from ...helpers.ui_db_texts_manager import UITextsKeys, MSG_DEFAULT
 
 
 def _uid(user_email):
@@ -202,7 +202,11 @@ def verify_sent_token(email: str, db_token: str, email_sent_at: datetime) -> Jin
             return
 
         code = 1
-        if is_str_none_or_empty(ui_token := cast(str, get_form_input_value(fform.token.name))):
+        if not is_str_none_or_empty(msg_error_key := js_form_sec_check()):
+            # a POST without a valid security token (missing, expired or not this user's): error page + logout
+            _, msg_error = ui_db_texts.set_msg_error(msg_error_key)
+            raise AppStumbled(msg_error, task_code + code, True, True)
+        elif is_str_none_or_empty(ui_token := cast(str, get_form_input_value(fform.token.name))):
             _set_msg_error(code + 2, "msg_TokenNotFound")
         elif not (db_token == ui_token):
             ui_db_texts.set_msg_error("wrongToken")

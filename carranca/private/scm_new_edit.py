@@ -11,11 +11,15 @@ from wtforms import StringField
 from sqlalchemy import func  # func.now() == db-server time
 
 from .wtforms import ScmEdit
-from ..models.private.schema import Schema
 from ..config.FormIcons import FormIcons as fi
+from ..helpers.py_helper import is_str_none_or_empty
 from ..common.ups_handler import get_ups_jHtml
 from ..helpers.jinja_helper import process_template
 from ..helpers.uiact_helper import UiActResponseProxy
+from ..models.private.schema import Schema
+from ..common.app_context_vars import app_user
+from ..helpers.js_consts_helper import js_form_sec_check
+from ..common.app_error_assistant import AppStumbled, ModuleErrorCode, JumpOut
 from ..helpers.ui_db_texts_manager import UITextsKeys
 from ..helpers.route_helper import (
     get_private_response_data,
@@ -27,9 +31,6 @@ from ..helpers.route_helper import (
     home_route,
 )
 
-from ..common.app_context_vars import app_user
-from ..common.app_error_assistant import ModuleErrorCode, JumpOut
-
 
 def do_scm_edit(data: str) -> str:
     """SCM Edit & Insert Form"""
@@ -38,7 +39,9 @@ def do_scm_edit(data: str) -> str:
 
     if action is not None:  # called from sep_grid
         # TODO use: window.history.back() in JavaScript.
-        process_on_end = private_route("scm_grid", code=UiActResponseProxy.show)  # TODO selected Row, ix=row_index)
+        # back to the grid on this row (save or close); an insert has no code yet, the grid starts on the first row
+        active_code = "" if code == UiActResponseProxy.add else code
+        process_on_end = private_route("scm_grid", code=UiActResponseProxy().show_on(active_code))
         form_on_close = {UITextsKeys.Action.dlg_close: process_on_end}
     else:  # standard routine
         code = data
@@ -89,6 +92,11 @@ def do_scm_edit(data: str) -> str:
             for field in fform:
                 if hasattr(scm_row, field.name):
                     field.data = getattr(scm_row, field.name)
+        elif not is_str_none_or_empty(msg_error_key := js_form_sec_check()):
+            # a POST without a valid security token (missing, expired or not this user's): error page + logout
+            task_code += 3  # 7
+            _, msg_error = ui_db_texts.set_msg_error(msg_error_key)
+            raise AppStumbled(msg_error, task_code, True, True)
         else:  # is_post
             task_code += 3  # 7
 

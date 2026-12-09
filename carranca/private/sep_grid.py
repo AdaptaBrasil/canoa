@@ -23,7 +23,7 @@ from ..helpers.db_records.DBRecords import DBRecords
 from ..models.private.mgmt_seps_user import MgmtSepsUser
 
 
-def get_sep_grid() -> Jinja_Rendered:
+def get_sep_grid(active_code: str = "") -> Jinja_Rendered:
 
     def _sep_data_fetch(col_names: List[str]) -> DBRecords:
         sep_usr_rows = MgmtSepsUser.get_seps_usr(col_names, None if app_user.is_power else app_user.id)
@@ -63,8 +63,9 @@ def get_sep_grid() -> Jinja_Rendered:
         task_code += 1  # 6
         jHtml = process_template(
             tmpl_ffn,
-            sep_data=sep_data.to_list(),
+            grid_rows=sep_data.to_list(),  # `grid_rows`: layouts/grid.html.j2 writes the grid's data as `Canoa.grid`
             cargo_keys=class_to_dict(UiActResponseKeys),
+            grid_active_code=active_code,  # the row the grid starts on (eg back from [Editar] or [Ver log])
             **ui_db_texts.data(),
             **js_ui_dict,
         )

@@ -141,7 +141,7 @@ def submit(cargo: Cargo) -> Next_Cargo:
 
     _path_read = cargo.pd.path.data_tunnel_user_read
     _path_write = cargo.pd.path.data_tunnel_user_write
-    _cfg = cargo.receive_file_cfg
+    _cfg = cargo.validate_process_cfg
     try:
         task_code += 1  # 2
         # shortcuts

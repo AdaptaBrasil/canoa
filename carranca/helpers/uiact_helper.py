@@ -40,6 +40,7 @@ class UiActResponse:
     action: str = ""
     code: str = ""
     row_index = 0
+    active_code: str = ""  # with `show`: the code of the row the grid starts on ("!@@_<code>")
     data: Dict[str, Any]
 
     def _get_value(self, key: str) -> str:
@@ -55,15 +56,22 @@ class UiActResponse:
             self.row_index = to_int(self._get_value(UiActResponseKeys.row_index))
         except:
             ## No, 'cmd_text_or_code' is not json, so is s code
-            if (code := cmd_text_or_code.strip()) in [
+            code = cmd_text_or_code.strip()
+            if code in [
                 UiActResponseProxy.add,
                 UiActResponseProxy.null,
                 UiActResponseProxy.show,
-            ]:
+            ] or code.startswith(UiActResponseProxy.show_on_row):
                 # TODO: code => cmd
                 self.code = code
             else:
                 raise AppStumbled(f"Unknown UI Action Response <code>{code}</code>.")
+
+        # "!@@_<code>", in the url or in the cargo: `show` the grid starting on the row <code>
+        # (eg back from [Editar] or [Ver log]), see UiActResponseProxy.show_on
+        if str(self.code).startswith(UiActResponseProxy.show_on_row):
+            self.active_code = self.code[len(UiActResponseProxy.show_on_row) :]
+            self.code = UiActResponseProxy.show
 
     def initial(self) -> Usual_Dict:
         return {
@@ -83,6 +91,7 @@ class UiActResponseProxy:
     add = "!--"  # confuse the enemy
     null = "!~~"  # wavy / null-ish
     show = "!@@"  # 👀 big crazy eyes
+    show_on_row = show + DATA_SEPARATOR  # "!@@_<code>", see show_on
 
     def has_data(self, data: str) -> bool:
         # action:code
@@ -91,6 +100,10 @@ class UiActResponseProxy:
     def encode(self, action: str, code: str, row_index=0) -> str:
         data = f"{action}{DATA_SEPARATOR}{code}{DATA_SEPARATOR}{row_index}"
         return data
+
+    def show_on(self, active_code: str) -> str:
+        # `show` the grid starting on the row `active_code` (UiActResponse reads it back as .active_code)
+        return f"{self.show_on_row}{active_code}" if active_code else self.show
 
     def decode(self, data: str) -> Tuple[Optional[str], str, Optional[int]]:
         if not self.has_data(data):

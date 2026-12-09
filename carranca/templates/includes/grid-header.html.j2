@@ -11,6 +11,7 @@ Jinja does not process {% block %} definitions inside an included file.
 To ensure blocks are properly expanded, define them in the main template
 and place {% include %} inside the block."
 #}
-<script src="https://cdn.jsdelivr.net/npm/ag-grid-community/dist/ag-grid-community.min.js"></script>
+{# ag-grid pinned (#91): a new release can't change the grids overnight; canoa_ag_grid.js selectionOptions uses its syntax #}
+<script src="https://cdn.jsdelivr.net/npm/ag-grid-community@36.3.0/dist/ag-grid-community.min.js"></script>
 
 {# eof #}

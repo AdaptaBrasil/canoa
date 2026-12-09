@@ -246,10 +246,9 @@ def db_connstr_obfuscate(config: BaseConfig):
         config.SQLALCHEMY_DATABASE_URI_REPLACE_PW_STR,
         config.SQLALCHEMY_DATABASE_URI,
     )
-    config.SQLALCHEMY_DATABASE_URI = db_uri_safe
+    config.SQLALCHEMY_DATABASE_URI = db_uri_safe  # kept: the debug page shows it ("Database address")
     config.SQLALCHEMY_DATABASE_URI_REMOVE_PW_REGEX = ""
     config.SQLALCHEMY_DATABASE_URI_REPLACE_PW_STR = ""
-    config.SQLALCHEMY_DATABASE_URI = ""
 
     return
 

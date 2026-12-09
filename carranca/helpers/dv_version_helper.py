@@ -21,6 +21,7 @@ mgd 2026-11-09
 # cSpell:ignore canoa
 
 import re
+import time
 import subprocess
 import threading
 from datetime import datetime, timedelta
@@ -166,6 +167,7 @@ def dv_app_and_path(config) -> tuple:
 def _start_thread(sidekick: "Sidekick", dv_info: DVInfo, data_validate_path: str, ui_name: str) -> threading.Thread:
     # the caller has already done dv_info.begin_reading()
     def _lookup():
+        started = time.perf_counter()
         try:
             try:
                 version, error = read_dv_version(data_validate_path)
@@ -174,7 +176,8 @@ def _start_thread(sidekick: "Sidekick", dv_info: DVInfo, data_validate_path: str
 
             if version:
                 dv_info.set(version)  # adds "retrieved" and "ready"
-                sidekick.display.info(f"The {ui_name} version was read: {version}.")  # also goes to the log file
+                # also goes to the log file; the start-up and every refresh show it, with how long the read took
+                sidekick.display.info(f"{ui_name} version {version} was found in {time.perf_counter() - started:.2f}s.")
             else:
                 sidekick.display.warn(f"The {ui_name} version could not be read: {error}.")
         finally:

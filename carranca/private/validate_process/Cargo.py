@@ -35,7 +35,7 @@ class Cargo:
         in_debug: bool,
         user: AppUser,
         sep_data: UserSep,
-        receive_file_cfg: ValidateProcessConfig,
+        validate_process_cfg: ValidateProcessConfig,
         process_data: ProcessData,
         received_at: datetime,
         first: dict,
@@ -47,7 +47,7 @@ class Cargo:
         self.in_debug_mode = in_debug
         self.user = user
         self.sep_data = sep_data
-        self.receive_file_cfg = receive_file_cfg
+        self.validate_process_cfg = validate_process_cfg
         self.pd = process_data
         self.next = dict(first)
 
@@ -66,10 +66,10 @@ class Cargo:
         self.validator_version: str = ""  # set by submit.py, eg for the revalidation email's {version}
         self.submit_started_at: datetime | None = None
         self.email_started_at: datetime | None = None
-        """ email.py/rv_email.py: DB texts section of the report email, and its recipient """
+        """ email.py: DB texts section of the report email, and its recipient """
         self.email_texts: str = "uploadedFile_email"
         self.report_recipient: object | None = None  # rv: the SEP's current manager (name, email), None → adm
-        self.report_sent_to: str = ""  # rv_email: the report's "to" addresses, eg for the success msg
+        self.report_sent_to: str = ""  # email.py: the report's "to" addresses, eg for the success msg
         """ same as file ticket, a unique key in table UserDataFiles """
         self.table_udf_key: str = ""
 

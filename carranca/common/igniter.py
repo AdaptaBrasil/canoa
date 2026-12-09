@@ -65,6 +65,7 @@ class Fuse:
             raise ValueError(f"Unknown {env_name} '{app_mode}'. Select one of: [{valid_modes}].")
 
         self.app_mode: str = selected_mode
+        args.app_mode = selected_mode  # Args printed below shows the mode in use, not `null` when it came from the env
 
 
 # ---------------------------------------------------------------------------- #
@@ -107,6 +108,7 @@ def _start_fuse(app_name: str, args: Args, started_from: float) -> Tuple[Fuse | 
             args.display_icons,
             started_from,
         )
+        display.print(Display.Kind.INFO, "System started.", at=started_from)  # 0:00.000: the imports' time shows on the next line
         _fuse = Fuse(app_name, display, args)
         _fuse.display.info(f"The 'fuse' was started in {_fuse.app_mode} mode (and now we have how to print pretty).")
         s_args = f"{app_name}'s args: {{0}}"
@@ -210,7 +212,7 @@ def _ignite_sql_connection(fuse: Fuse, uri: str) -> Tuple[str, str, str]:
     error = ""
     db_version: str = "?"
     db_schema: str = "?"
-    fuse.display.debug("Connecting to the database.")  # this may take a while
+    fuse.display.debug("Connecting to the database...")  # this may take a while
     error_msg = "{} error: Unable to connect to the database.{}\nError details:\n[{}]."
     try:
         engine = create_engine(uri)
@@ -269,6 +271,48 @@ def _check_roles_abbr(fuse: Fuse, uri: str) -> str:
 from .Sidekick import Sidekick
 
 
+def _check_external_host(fuse: Fuse, config: DynamicConfig) -> int:
+    """
+    External host of the e-mail links. With a site name (SERVER_EXTERNAL_HOST) the links use it, and its IP
+    should be the public IP: a mismatch is only a warning. Without a name, the links use the public IP.
+    Returns the number of warnings (0 or 1).
+    """
+    import socket
+    import requests
+
+    host = config.SERVER_EXTERNAL_HOST
+    if is_str_none_or_empty(config.SERVER_EXTERNAL_IP):
+        try:
+            config.SERVER_EXTERNAL_IP = requests.get(config.EXTERNAL_IP_SERVICE, timeout=10).text.strip()
+        except Exception as e:
+            fuse.display.warn(f"The public IP could not be read from [{config.EXTERNAL_IP_SERVICE}]: {e}.")
+            return 1
+
+    public_ip = config.SERVER_EXTERNAL_IP
+    if is_str_none_or_empty(host):
+        # no host: in Production the links will fail (IIS and the certificate only know the name)
+        msg = f"The e-mail links use the public IP [{public_ip}] (no SERVER_EXTERNAL_HOST)."
+        if fuse.app_mode == APP_MODE_PRODUCTION:
+            fuse.display.warn(msg)
+            return 1
+        fuse.display.info(msg)
+        return 0
+
+    try:
+        host_ip = socket.gethostbyname(host)
+    except OSError as e:
+        fuse.display.warn(f"The site name [{host}] could not be resolved ({e}), the e-mail links use it anyway.")
+        return 1
+
+    if host_ip == public_ip:
+        fuse.display.info(f"The e-mail links use the site name [{host}] ({public_ip}).")
+        return 0
+
+    fuse.display.warn(f"The site name [{host}] points to {host_ip}, but the public IP is {public_ip}; the e-mail links use the name anyway.")
+    return 1
+
+
+# ---------------------------------------------------------------------------- #
 def ignite_app(app_name: str, flask_app_name: str, start_at: float) -> Tuple[Sidekick, str, str, bool]:
     from .Display import Display
 
@@ -350,6 +394,10 @@ def ignite_app(app_name: str, flask_app_name: str, start_at: float) -> Tuple[Sid
             warns += 1
             fuse.display.warn(no_email_text.format("originator"))
 
+    # External address of the e-mail links: the site's name or the public IP
+    if not no_email:
+        warns += _check_external_host(fuse, config)
+
     # ---------------------------------------------------------------------------- #
     # data_validate's version: not reading it is a warning
     dv_thread.join(timeout=_DV_WAIT_SECONDS)
@@ -364,8 +412,7 @@ def ignite_app(app_name: str, flask_app_name: str, start_at: float) -> Tuple[Sid
 
     fuse.display.print(
         (Display.Kind.INFO if warns + errors == 0 else (Display.Kind.WARN if errors == 0 else Display.Kind.ERROR)),
-        f"[{__name__}] module completed with {errors} error{'' if errors == 1 else 's'} and {warns} warning{'' if warns == 1 else 's'}."
-        f" {dv_app.ui_name} version: {global_dv_info.version}.",
+        f"[{__name__}] module completed with {errors} error{'' if errors == 1 else 's'} and {warns} warning{'' if warns == 1 else 's'}.",
     )
     mute_display_after_init = fuse.args.display_mute_after_init
 

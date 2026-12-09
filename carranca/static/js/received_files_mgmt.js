@@ -2,9 +2,12 @@
 /**
  * @preserve
  * received_files_mgmt.js
- * version 0.4
- * 2024.10.18 -- 31, 2025.03
+ * version 0.5
+ * 2024.10.18 -- 31, 2025.03, 2026.12.01
  * Miguel Gastelumendi -- mgd
+ *
+ * The grid is built by CanoaAgGrid (canoa_ag_grid.js, loaded before this file);
+ * here are only this page's columns, its file filter and, in the template, setActiveRow (the download buttons).
 */
 // @ts-check
 /* cSpell:locale en pt-br
@@ -56,71 +59,31 @@ class FileAvailableFilter {
 }
 
 //-------------
-// == Basic Grid
-const stats_width = Math.round(parseFloat(getComputedStyle(document.documentElement).fontSize) * (colMeta[8].h).length);
-const gridOptions = {
-    // rowSelection: { mode: 'singleRow', checkboxes: false },
-    rowSelection: 'single',
-    onGridReady: (params) => {
-        const firstRow = params.api.getDisplayedRowAtIndex(0);
-        if (firstRow) { setTimeout(() => { setActiveRow(firstRow); firstRow.setSelected(true); }, 20); }
-    },
-    onCellFocused: (event) => {
-        let row = (event.rowIndex === null) || !event.api ? null : event.api.getDisplayedRowAtIndex(event.rowIndex);
-        setActiveRow(row)
-    },
-    rowData: gridRows,
-    columnDefs: [
-        { field: colMeta[0].n, hide: true },
-        { field: colMeta[1].n, hide: true },
-        { field: colMeta[2].n, hide: true },
-        { field: colMeta[3].n, hide: true },
-        { // scm/sep
-            field: colMeta[4].n,
-            headerName: colMeta[4].h,
-            flex: 3,
-            cellClassRules: { 'grid-item-none': params => params.value == itemNone },
-        },
-        { // file name
-            field: colMeta[5].n,
-            headerName: colMeta[5].h,
-            flex: 2,
-            cellClassRules: {
-                'grid-item-none': params => {
-                    const rowNode = params.api.getRowNode(params.rowIndex);
-                    return rowNode ? !(rowNode.data.report_found || rowNode.data.data_f_found) : false;
-                },
-            },
-            filter: FileAvailableFilter,
-        },
-        { field: colMeta[6].n, headerName: colMeta[6].h, flex: 0 },
-        {
-            field: colMeta[7].n
-            , headerName: colMeta[7].h
-            , flex: 0
-            , valueFormatter: params => params.value ? new Date(params.value).toLocaleString(userLocale) : ''
-            , filter: true
-        },
-        {
-            field: colMeta[8].n, headerName: colMeta[8].h,
-            // Use 3rem for width: computed at runtime based on root font-size
-            width: stats_width,
-            maxWidth: stats_width,
-            type: 'rightAligned',
-        },
-        {
-            field: colMeta[9].n, headerName: colMeta[9].h,
-            width: stats_width,
-            maxWidth: stats_width,
-            type: 'rightAligned',
-        }
-    ]
-};
-
-//-------------
 //== Init
-const gridContainer = document.getElementById(gridID);
-agGrid.createGrid(gridContainer, gridOptions);
+// `when` as a Date (not the ISO text): ag-grid's filter then is a date filter, and the sort is by time
+Canoa.grid.rows = Canoa.grid.rows.map((/** @type {any} */ item) => ({ ...item, when: item.when ? new Date(item.when) : null }));
+
+// a file that is no longer on the disk (neither the data file nor its report): greyed
+/** @param {any} params */
+const isFileMissing = params => !!params.data && !(params.data.report_found || params.data.data_f_found);
+
+CanoaAgGrid.create(Canoa.grid, {
+    restoreRow: true,
+    onActiveRow: setActiveRow,
+    columns: {
+        id: { hide: true },
+        data_f_found: { hide: true },
+        report_found: { hide: true },
+        sep: { flex: 3, colDef: { cellClassRules: { 'grid-item-none': params => params.value == itemNone } } },
+        file_name: { flex: 2, colDef: { cellClassRules: { 'grid-item-none': isFileMissing }, filter: FileAvailableFilter } },
+        // user_name and receipt: the one with an empty header in colMetaInfo is hidden by the module
+        user_name: { width: 200 },
+        receipt: { width: 200 },
+        when: { kind: 'datetime', colDef: { filter: true } },
+        errors: { kind: 'right', width: 'header' },
+        warns: { kind: 'right', width: 'header' },
+    },
+});
 
 
 // eof

@@ -20,6 +20,7 @@
                 "CANOA_DEBUG": "True",
                 "CANOA_APP_MODE": "Development",
                 "CANOA_DISPLAY_MUTE": "False",
+                "CANOA_SERVER_EXTERNAL_HOST": "canoa.satelier.dev.br",
             },
             "args": [
                 "run",

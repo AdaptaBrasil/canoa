@@ -18,7 +18,7 @@ import zlib
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-CERTIFICATE = REPO_ROOT / "carranca" / "claude-certificate.txt"
+CERTIFICATE = REPO_ROOT / ".tech-control" / "claude-certificate.txt"
 
 
 def _crc32(path: Path) -> str:

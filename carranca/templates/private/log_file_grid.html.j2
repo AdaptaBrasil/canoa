@@ -1,0 +1,63 @@
+{# ------------------------------------
+
+log_file_grid.html.j2
+---------------------
+Log files: the newest ones, [Baixar] the active row's (power users only)
+
+Extends
+"./layouts/grid.html.j2"
+
+2026.12.03
+mgd
+--------------------------------------- #}
+{# cSpell:ignore onclick tojson onsubmit #}
+
+{% set dlg_cls_size= 'modal-lg' %}
+
+{% extends "./layouts/grid.html.j2" %}
+
+
+{# ╒════════════════ Grid Footer ════════════════╕ #}
+{% block grid_blc_footer %}
+{% from "includes/_action_forms_and_btns.html.j2" import btn_download %}
+<div class="col-auto">
+    {{ btn_download(dlg_post_form_id, grdBtnDownload, cargo_keys.download) }}
+</div>
+{% endblock grid_blc_footer %}
+{# ╘═══════════════ Grid Footer ═════════════════╛ #}
+
+{# ╒════════════════ Grid Forms ═════════════════╕ #}
+{% block grid_blc_forms %}
+
+{% from "includes/_action_forms_and_btns.html.j2" import action_form__post_cargo %}
+{{ action_form__post_cargo(dlg_post_form_id, private_route('log_file_grid', code=form_cargo_id), dlg_data_wait_process) }}
+
+{% endblock grid_blc_forms %}
+{# ╘════════════════ Grid Forms ═════════════════╛ #}
+
+
+{# ╒══════════════ Grid JavaScript ══════════════╕ #}
+{% block grid_blc_javascript %}
+
+{# the data of the grid (`Canoa.grid`, with its `cargo`) and canoa_ag_grid.js come from the layout, log_file_grid.py passes `grid_rows` #}
+<script>
+    // form_link_action posts the active row: it still reads these two globals (as spd_grid)
+    const cargo = Canoa.grid.cargo;
+    const cargoKeys = Canoa.grid.cargoKeys;
+
+    {% from "includes/_action_forms_and_btns.js.j2" import form_link_action %}
+    {{ form_link_action(dlg_post_form_id, form_cargo_id) }}
+</script>
+
+<script src="{{static_route('js/log_file_grid.js')}}"></script>
+{% endblock grid_blc_javascript %}
+{# ╘══════════════ Grid JavaScript ══════════════╛ #}
+
+
+{# ╒════════════════ Dialog Forms ════════════════╕ #}
+{% block dlg_blc_forms %}
+
+{% endblock %}
+{# ╘═════════════════ Dialog Forms ════════════════╛ #}
+
+{# eof #}

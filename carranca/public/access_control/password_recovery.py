@@ -10,22 +10,26 @@ mgd
 
 import secrets
 
+# 2026-12-09 off: only the link probe used it (off, see below)
+# import requests
+
 from datetime import timedelta, datetime
 
 from ..wtforms import PasswordRecoveryForm
-from ...models.public.user import User
 from ...config.FormIcons import FormIcons as fi
-from ...helpers.py_helper import elapsed_hours
+from ...helpers.py_helper import elapsed_hours, is_str_none_or_empty
+from ...models.public.user import User
 from ...common.UITextsKeys import UITextsKeys
 from ...common.ups_handler import get_ups_jHtml
 from ...helpers.email_helper import RecipientsList, RecipientsDic, send_email
 from ...helpers.jinja_helper import process_template
-from ...common.app_error_assistant import ModuleErrorCode
+from ...helpers.js_consts_helper import js_form_sec_check
+from ...common.app_error_assistant import AppStumbled, ModuleErrorCode
 from ...helpers.route_helper import (
     public_route,
     get_form_input_value,
     init_response_vars,
-    is_external_ip_ready,
+    get_external_host,
     get_account_response_data,
     public_route__password_reset,
 )
@@ -90,6 +94,11 @@ def password_recovery():
         if is_get:
             ui_db_texts.set_msg_info()
             task_code += 1  # 5
+        elif not is_str_none_or_empty(msg_error_key := js_form_sec_check(expect_authenticated=False)):
+            # a POST without a valid security token (missing or expired): no recovery email is sent
+            task_code += 2  # 6
+            _, msg_error = ui_db_texts.set_msg_error(msg_error_key)
+            raise AppStumbled(msg_error, task_code, True, True)
         elif user_rec is None:
             task_code += 2  # 6
             ui_db_texts.set_msg_fatal("emailNotRegistered")
@@ -98,7 +107,7 @@ def password_recovery():
             text_expiry = ui_db_texts.get_ui_datetime(expires_in_hours, user_rec.recover_email_token_at)
             ui_db_texts.set_msg_warn("hasActiveToken", text_expiry)
             ui_db_texts.display_msg_only = True
-        elif not is_external_ip_ready(sidekick.config):
+        elif is_str_none_or_empty(external_host := get_external_host(sidekick.config)):
             task_code += 4  # 8
             ui_db_texts.set_msg_fatal("noExternalIP")
         elif (code := __can_request_password_recovery()) > 0:
@@ -117,11 +126,22 @@ def password_recovery():
             task_code += 9  # 12
             route_me = public_route(public_route__password_reset, token=token)
             task_code += 1
-            url = f"{sidekick.config.SERVER_EXTERNAL_SCHEME}://{sidekick.config.SERVER_EXTERNAL_IP}{sidekick.config.SERVER_EXTERNAL_PORT}{route_me}"
+            url = f"{sidekick.config.SERVER_EXTERNAL_SCHEME}://{external_host}{sidekick.config.SERVER_EXTERNAL_PORT}{route_me}"
+            # 2026-12-09 off: hairpin NAT, the VM cannot reach its own public address (by name or IP), so the probe always
+            #   timed out (a false warning + 5 s per reset); the igniter's start-up check (_check_external_host) covers it.
+            # # Link probe: the link's host must reach Canoa (IIS answers 404 on a bare IP, and the certificate only knows the name)
+            # link_base = f"{sidekick.config.SERVER_EXTERNAL_SCHEME}://{external_host}{sidekick.config.SERVER_EXTERNAL_PORT}/"
+            # try:
+            #     probe_status = requests.head(link_base, timeout=5, allow_redirects=False).status_code
+            # except Exception as e:
+            #     probe_status = f"{type(e).__name__}"
+            # if not (isinstance(probe_status, int) and probe_status < 400):
+            #     sidekick.display.warn(f"[password_recovery]: the reset link's host [{link_base}] does not reach Canoa ({probe_status}).")
             task_code += 1  # 13
             recipients = RecipientsDic(RecipientsList(requested_email, user_name))
             task_code += 1  # 14
             send_email(recipients, ui_db_texts.section, {"user": user_name, "url": url})
+            sidekick.display.info(f"[password_recovery]: A reset link was sent to {user_name}, link host [{external_host}].")
             task_code += 1  # 15
             key, msg = ui_db_texts.set_msg_success()
             ui_db_texts.set_ui_datetime(key, msg, expires_in_hours)

@@ -74,6 +74,7 @@ FormIcons: FormIconsDict = FormIconsDict(
         # Documents
         "user_privacy": "fa-user-shield",
         "terms_of_use": "fa-file-shield",
+        "log_file": "fa-file-lines",
         # User
         "password_change": "fa-user-lock",
         "check_email": "fa-envelope-circle-check",

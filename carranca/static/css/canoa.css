@@ -116,6 +116,19 @@ input[type="password"]::-ms-reveal {
     max-width: calc(var(--bs-modal-width) + (900px - var(--bs-modal-width)) / 2);
 }
 
+/* narrow window (eg two windows side by side): Bootstrap sizes modal-lg / modal-xl only from 992px, below that
+   every dialog falls back to 500px although the window has room. Here they take the window's width, without the
+   side margins, up to their own size in a wide window (lg 800px, xl 1140px). */
+@media (min-width: 576px) and (max-width: 991.98px) {
+    .modal-lg {
+        --bs-modal-width: min(800px, calc(100vw - 2 * var(--bs-modal-margin)));
+    }
+
+    .modal-xl {
+        --bs-modal-width: min(1140px, calc(100vw - 2 * var(--bs-modal-margin)));
+    }
+}
+
 .dlg-body {
     background-color: var(--canoa-dlg-body-bg);
     padding-bottom: 1.4rem
@@ -237,6 +250,11 @@ input[type="password"]::-ms-reveal {
     /* initial  */
 }
 
+/* centered header of a `center` kind column (canoa_ag_grid.js kindDef) */
+.grd-header-center .ag-header-cell-label {
+    justify-content: center;
+}
+
 /* ============================================
  *  carranca\templates\layouts\grid.html.j2
  * ============================================ */
@@ -280,6 +298,15 @@ input[type="password"]::-ms-reveal {
 .backend-msg-icon {
     flex-shrink: 0;
     margin-top: 0.15rem;
+}
+
+/* paragraphs of a message close together, no empty space at the box's bottom: who writes the text uses plain <p> */
+.backend-msg-alert p {
+    margin-bottom: 0.25rem;
+}
+
+.backend-msg-alert p:last-child {
+    margin-bottom: 0;
 }
 
 /* ============================================

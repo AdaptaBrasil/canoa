@@ -49,7 +49,7 @@ import jinja2
 import socket
 
 from http import HTTPStatus
-from flask import Flask, render_template
+from flask import Flask, render_template, request
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from flask_sqlalchemy import SQLAlchemy
@@ -93,6 +93,16 @@ def _register_blueprint_events(app: Flask):
 
     bp_private.after_request(do_after_blueprint_request)
     bp_public.after_request(do_after_blueprint_request)
+
+    def static_cache(response):
+        # static files: cached 7 days, no revalidation per page (Firefox painted the bg color, then the image: a blink)
+        # js/css carry ?v=<APP_VERSION>, a new version is a new URL; send_file downloads (logs, reports) are not `static`
+        if request.endpoint == "static":
+            response.cache_control.public = True
+            response.cache_control.max_age = 7 * 24 * 3600
+        return response
+
+    app.after_request(static_cache)
 
     return
 
@@ -204,6 +214,16 @@ def _register_jinja(
 
         return sub_menu
 
+    def __get_main_menu_texts(j_user: JinjaUser | None):
+        """The navbar's texts: the strings of appMenu (ui_items, cached as any UI text), as the lookup of
+        main_menu.html.j2, mm['sepInsert']; placeholders ({{ app_name }}) rendered; a missing one shows [name]."""
+        from .helpers.jinja_helper import process_text
+        from .helpers.main_menu_helper import menu_texts
+        from .helpers.ui_db_texts_manager import get_app_menu
+
+        strings = get_app_menu() if is_anyone_logged() else {}
+        return menu_texts(strings, lambda text: process_text(text, j_user=j_user))
+
     def __jinja_user_for_template() -> JinjaUser | None:
         if is_anyone_logged():  # 'import jinja_user' only when a user is logged
             from .common.app_context_vars import jinja_user
@@ -258,6 +278,7 @@ def _register_jinja(
         jinja_user=__jinja_user_for_template,
         is_anyone_logged=__is_anyone_logged,
         app_menu=__get_app_menu,
+        main_menu_texts=__get_main_menu_texts,
         sep_menu=__get_user_sep_menu_list,
         ui_act_add=UiActResponseProxy.add,
         ui_act_shw=UiActResponseProxy.show,
@@ -441,6 +462,11 @@ def create_app():
     # -- Register SQLAlchemy
     _register_db(app)
     _info("The app was registered in SqlAlchemy.")
+
+    # -- Flask-Login's user_loader lives in models/public/user.py (@global_login_manager.user_loader):
+    #    import it now, or a page rendered before any login route (eg a 404 on a fresh start) raises
+    #    "Missing user_loader" inside Flask-Login's context processor -> 500
+    from .models.public import user as _user_model  # noqa: F401
 
     # -- Register BluePrint events & routes
     _register_blueprint_events(app)

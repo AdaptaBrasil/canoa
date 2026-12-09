@@ -13,6 +13,10 @@
 var gridID;
 /** @type {string} */
 var iconID;
+/** @type {string} sep_grid: the dialog's icon */
+var iconId;
+/** @type {string} sep_grid: the [Baixar] button */
+var btnDownloadId;
 /** @type {string} */
 var formID;
 /** @type {string} */
@@ -28,6 +32,8 @@ var colIconUrl;
 var colUserNew;
 /** @type {string} */
 var colUserCurr;
+/** @type {Record<string, string>} sep_mgmt: the column names (keys_values.py SepMgmtGridCols) */
+var gridCols;
 /** @type {string} */
 var colCode;
 /** @type {string} */
@@ -43,8 +49,8 @@ var userList;
 /** @type {JSON} */
 var gridRows;
 
-/** @type {boolean} sep_validate: false when the current validator version is not available */
-var validatorReady;
+/** @type {any} canoa_ag_grid.js: the common part of the ag-grid pages (for the checker it is a module, it ends with module.exports) */
+var CanoaAgGrid;
 
 /** @type {HTMLScriptElement} */
 var jsData;
@@ -79,6 +85,7 @@ var colMeta;
 /**
  * @typedef {Object} CanoaGlobal
  * @property {boolean} dataModified
+ * @property {any} grid the data of a converted grid, written by layouts/grid.html.j2 (see canoa_ag_grid.js)
 */
 /** @type {CanoaGlobal}
  * Defined in carranca\templates\layouts\dialog.html.j2 */

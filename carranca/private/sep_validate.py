@@ -17,6 +17,7 @@ mgd 2026-07-28
 
 from .. import global_dv_info
 from .revalidate_file import revalidate_file
+from .log_file_download import log_file_link
 from ..config.FormIcons import FormIcons as fi
 from ..helpers.py_helper import is_str_none_or_empty
 from ..common.ups_handler import get_ups_jHtml, ups_handler
@@ -27,6 +28,10 @@ from ..helpers.js_consts_helper import JS_GRID_COL_META_INFO, js_form_sec_check,
 from ..helpers.ui_db_texts_manager import UITextsKeys
 from ..models.private.ExportGrid import ExportGrid
 from ..common.app_error_assistant import ModuleErrorCode
+
+# ⚠️ True ONLY to test the grid (eg back on the row after [Revalidar]): the revalidation is not run, an info msg
+# instead (info, not success: a success msg hides the grid); ignored outside debug, so never in production
+USE_FAKE_REVALIDATION = False
 
 
 def get_sep_validate_grid() -> Jinja_Rendered:
@@ -43,6 +48,8 @@ def get_sep_validate_grid() -> Jinja_Rendered:
             return process_template(tmpl_ffn2, **ui_texts)
 
         task_code += 1  # 2
+        # the grid comes back on the revalidated SEP: by sep_id, its row's id changes after a successful revalidation
+        active_sep_id = ""
         if is_get:
             pass
         elif not is_str_none_or_empty(msg_error_key := js_form_sec_check()):
@@ -50,12 +57,20 @@ def get_sep_validate_grid() -> Jinja_Rendered:
             ui_db_texts.set_msg_error(msg_error_key)
         else:
             task_code += 2  # 4
+            # sep_id, unlike the other grids: their posted code is a stable row id; here the row is a file
+            # (user_data_files.id), and a revalidation adds a new one, so the posted id leaves the grid -- the SEP stays.
             code = ExportGrid.to_id(get_form_input_value("code"))
-            error_code, msg_kind, msg_text = revalidate_file(code)
+            if rows := ExportGrid.get_rows(["sep_id"], ExportGrid.id == code):
+                active_sep_id = str(rows[0].sep_id)
+            if USE_FAKE_REVALIDATION and sidekick.debugging:
+                error_code, msg_kind, msg_text = 0, UITextsKeys.Msg.info, "Fake revalidation (USE_FAKE_REVALIDATION): nothing was run."
+            else:
+                error_code, msg_kind, msg_text = revalidate_file(code)
             ui_db_texts[msg_kind] = msg_text  # a compiled msg, from revalidate_file's own section
+            ui_db_texts.display_msg_only = False  # any msg (success too) shows above the grid
             if error_code > 0:
                 # the "text below" of the error msg: the log file name, as receive_file.py
-                ui_db_texts.set_value(UITextsKeys.Msg.tech, sidekick.log_filename)
+                ui_db_texts.set_value(UITextsKeys.Msg.tech, log_file_link(sidekick.log_filename))
 
         task_code += 1  # 3
         # display_cols: need a matching "colMetaInfo" (header) entry each -- see sepValidate DB text.
@@ -68,7 +83,7 @@ def get_sep_validate_grid() -> Jinja_Rendered:
         task_code += 1  # 4
         # A row validated by another validator version than the current one is "old": only the difference
         # counts, no ordering (the formats, eg 0.7.64b677, are free-form). Without the current version
-        # nothing is marked, a warning is shown and the buttons are disabled (template, js).
+        # nothing is marked, a warning is shown and the button stays disabled (no row is marked, see sep_validate.js).
         dv_version = global_dv_info.version  # reading it may start a refresh (see DVInfo)
         dv_ready = global_dv_info.ready
         if not dv_ready and is_get:  # after a POST, the msg is the revalidation's
@@ -90,8 +105,9 @@ def get_sep_validate_grid() -> Jinja_Rendered:
         ui_db_texts.set_value(UITextsKeys.Form.title, f"{ui_db_texts.get_str(UITextsKeys.Form.title)} {title_validator}".strip())
         jHtml = process_template(
             tmpl_ffn,
-            grid_data=grid_data.to_list(),
-            dv_ready=dv_ready,
+            grid_rows=grid_data.to_list(),  # `grid_rows`: layouts/grid.html.j2 writes the grid's data as `Canoa.grid`
+            grid_col_code="sep_id",  # the row is found by its SEP (stable), not by its id
+            grid_active_code=active_sep_id,  # "" = no row to restore (a plain visit)
             fi=fi.with_icon("sep_validate"),
             **ui_db_texts.data(),
             **js_ui_dict,

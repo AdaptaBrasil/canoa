@@ -8,6 +8,7 @@ mgd
 import os
 import shutil
 from os import path, makedirs
+from zlib import crc32
 from typing import Optional, Tuple
 
 from .py_helper import ms_since_midnight, now
@@ -87,17 +88,15 @@ def file_must_exist(file_full_name: str, source_full_name: str, replace_if_newer
             return True
         elif not source_exists:
             return False
-        elif not done:
-            shutil.copyfile(source_full_name, file_full_name)
-        elif is_first_param_newer(source_full_name, file_full_name):
-            os.remove(file_full_name)
-            shutil.copyfile(source_full_name, file_full_name)
-            shutil.copystat(source_full_name, file_full_name)
+        elif is_first_param_newer(source_full_name, file_full_name) or not done:
+            if done:
+                os.remove(file_full_name)
+            shutil.copy2(source_full_name, file_full_name)  # content and mode: a launcher .sh keeps its +x
 
     except OSError as e:
         from ..common.app_context_vars import sidekick
 
-        sidekick.display.error(f"Error {('replacing' if done else 'copying file')} [{source_full_name}] to [{file_full_name}]: {e}')")
+        sidekick.display.error(f"Error {('replacing' if done else 'copying file')} [{source_full_name}] to [{file_full_name}]: {e}")
     finally:
         done = path.isfile(file_full_name)
     return done
@@ -129,6 +128,15 @@ def get_unique_filename(base_name: str, ext: str = "") -> str:
     ms = ms_since_midnight(True)
     filename = f"{base_name}{today_str}_{ms}{ext}"
     return filename
+
+
+def file_crc32(full_name: str, chunk_size: int = 1024 * 1024) -> int:
+    """CRC32 of a file, read in chunks (1 MiB): a large zip never sits whole in memory"""
+    file_crc = 0
+    with open(full_name, "rb") as file:
+        while chunk := file.read(chunk_size):
+            file_crc = crc32(chunk, file_crc)
+    return file_crc
 
 
 # eof

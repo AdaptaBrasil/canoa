@@ -7,6 +7,7 @@ mgd
 """
 
 # cSpell: ignore werkzeug wtforms tmpl urlname upload_file
+import html
 import time
 import shutil
 import mimetypes
@@ -14,29 +15,29 @@ from os import path, remove
 from math import ceil
 from flask import request
 from typing import TYPE_CHECKING, Any, List, Tuple
+from markupsafe import Markup
 from werkzeug.utils import secure_filename
 
 
 from .wtforms import ReceiveFileForm
 from ..common.Display import Display
 from ..common.UIDBTexts import UIDBTexts
-
 from ..common.ups_handler import ups_handler
 from ..common.app_context_vars import sidekick, app_user
-from ..common.app_error_assistant import ModuleErrorCode
+from ..common.app_error_assistant import AppStumbled, ModuleErrorCode
 from ..config.ValidateProcessConfig import ValidateProcessConfig
-
 
 from ..helpers.py_helper import now, is_str_none_or_empty
 from ..helpers.file_helper import ensure_folder_exists
 from ..helpers.jinja_helper import process_template
 from ..helpers.types_helper import Jinja_Template, Usual_Dict, Jinja_Rendered
 from ..helpers.route_helper import get_private_response_data, get_form_input_value, init_response_vars
+from .received_files.constants import FILE_ORIGIN_CLOUD, FILE_ORIGIN_LOCAL
 from ..helpers.dwnLd_goo_helper import is_gd_url_valid, download_public_google_file
-from ..helpers.js_consts_helper import js_ui_dictionary
+from ..helpers.js_consts_helper import js_form_sec_check, js_ui_dictionary
 from ..helpers.ui_db_texts_manager import UITextsKeys
 from .validate_process.ProcessData import ProcessData
-from .received_files.constants import FILE_ORIGIN_CLOUD, FILE_ORIGIN_LOCAL
+from .log_file_download import log_file_link
 
 if TYPE_CHECKING:
     from .UserSep import UserSep, UserSepList
@@ -76,12 +77,13 @@ def receive_file() -> Jinja_Template:
             # msg is ready, just display
             pass
         elif error_code > 0:
-            ui_db_texts.set_value(UITextsKeys.Msg.tech, sidekick.log_filename)
+            ui_db_texts.set_value(UITextsKeys.Msg.tech, log_file_link(sidekick.log_filename))
         elif not (seps := [sep for sep in app_user.seps]):
             ui_db_texts.set_msg_warn("noSEPassigned")
             seps: "UserSepList" = []
         elif len(seps) > 1:
-            sep_placeholder_option = _do_sep_placeholderOption(ui_db_texts.get_str("placeholderOption"))
+            # unescape: the option's text is set by JS `textContent` (plain text), the DB text has HTML entities
+            sep_placeholder_option = _do_sep_placeholderOption(html.unescape(ui_db_texts.get_str("placeholderOption")))
             seps.insert(0, sep_placeholder_option)
 
         ui_db_texts.set_value(UITextsKeys.Form.icon_url, seps[0].icon_url if len(seps) > 0 else "")
@@ -194,6 +196,10 @@ def receive_file() -> Jinja_Template:
 
         if is_get:
             return _get_template(ui_db_texts, 0)
+        elif not is_str_none_or_empty(msg_error_key := js_form_sec_check()):
+            # the form's security token is missing, expired or not this user's: error page + logout, as every form
+            _, msg_error = ui_db_texts.set_msg_error(msg_error_key)
+            raise AppStumbled(msg_error, task_code, True, True)
 
         received_at = now()
         # Find out what was kind of data was sent: an uploaded file or an URL (download)
@@ -233,17 +239,17 @@ def receive_file() -> Jinja_Template:
         task_code = 13
 
         def doProcessData() -> Tuple[bool, bool, ProcessData]:
-            receive_file_cfg = ValidateProcessConfig(sidekick.debugging)
+            validate_process_cfg = ValidateProcessConfig(sidekick.debugging)
             common_folder = sidekick.config.COMMON_PATH
             pd = ProcessData(
                 app_user.code,
                 app_user.folder,
                 common_folder,
-                receive_file_cfg.dv_app.folder,
-                receive_file_cfg.dv_app.batch,
+                validate_process_cfg.dv_app.folder,
+                validate_process_cfg.dv_app.batch,
                 FILE_ORIGIN_CLOUD if has_url else FILE_ORIGIN_LOCAL,
             )
-            return receive_file_cfg.debug_process, receive_file_cfg.remove_user_folders, pd
+            return validate_process_cfg.debug_process, validate_process_cfg.remove_user_folders, pd
 
         task_code += 1  # 14
         debug_process, remove_user_folders, pd = doProcessData()
@@ -280,7 +286,8 @@ def receive_file() -> Jinja_Template:
                 pd.received_original_name = md["name"]
             else:
                 sidekick.display.error(f"Download error code {download_code}.")
-                fn = filename if filename else "<ainda sem nome>"
+                # the cloud's file name is escaped by set_msg_*; the DB placeholder is HTML (&lt;...&gt;): Markup
+                fn = filename if filename else Markup(ui_db_texts.get_str("receiveFileAdmit_dl_no_name"))
                 task_code += 2  # 23
                 error_code = _log_issue(ui_db_texts, Display.Kind.ERROR, 0, "receiveFileAdmit_bad_dl", task_code, fn)
                 return _get_template(ui_db_texts, error_code)

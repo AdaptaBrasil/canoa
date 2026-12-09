@@ -11,11 +11,12 @@ mgd
 # cSpell:ignore pylance
 
 from os import path
+from typing import Tuple
 
 from ...helpers.py_helper import is_str_none_or_empty
 from ...helpers.user_helper import get_file_ticket, get_user_receipt
 from ...helpers.file_helper import path_remove_last_folder
-from ..received_files.constants import FILE_ORIGIN_CLOUD
+from ..received_files.constants import FILE_ORIGIN_CLOUD, FILE_ORIGIN_STORAGE
 
 
 class ProcessData:
@@ -23,6 +24,8 @@ class ProcessData:
     Received (upload | download) File Path Configurations, Folders and
     file name see README.md
     """
+
+    FAKE_REPORT_NAME = "fake_report.pdf"  # repo root, next to run_fake_validate.*
 
     class _User:
         def __init__(self, downloaded: str, uploaded: str, folder: str):
@@ -104,6 +107,10 @@ class ProcessData:
             # An external batch file, that calls `data_validate` with arguments (see submit.py)
             self.batch_full_name = path.join(data_tunnel, batch_name)
 
+            # The fake validator's report (run_fake_validate.* copies it as the report): travels with the batch file
+            self.fake_report_source_name = path.join(common_folder, ProcessData.FAKE_REPORT_NAME)
+            self.fake_report_full_name = path.join(data_tunnel, ProcessData.FAKE_REPORT_NAME)
+
             # External batch origin (copy from here if not exists or newer)
             self.data_validate = path.join(self.apps_parent_path, data_validate_folder)
 
@@ -119,10 +126,13 @@ class ProcessData:
         self.file_origin = file_origin  # FILE_ORIGIN_* (L, C or S), saved in user_data_files.file_origin
         self.file_was_downloaded = file_origin == FILE_ORIGIN_CLOUD
         self.file_was_uploaded = not self.file_was_downloaded  # L & S: the uploaded folder
+        self.file_was_received = file_origin != FILE_ORIGIN_STORAGE  # L & C: the user sent it; S: revalidation
         self.path = self._Path(self, user_folder, common_folder, data_validate_folder, batch_name)
-        # values are given in receive_file.py
+        # values are given in receive_file.py (& revalidate_file.py)
         self.received_file_name = ""
         self.received_original_name = ""
+        # revalidation (S): the stored file's (full_name, size, crc32), set in revalidate_file.py
+        self.stored_file: Tuple[str, int, int] | None = None
         # lock
         self.lock = self._Lock()
 

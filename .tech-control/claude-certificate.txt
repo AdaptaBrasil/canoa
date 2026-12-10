@@ -21,7 +21,7 @@ carranca/config/BaseConfig.py|2026-12-09|9983ff44|claude-opus-5-5
 carranca/helpers/log_helper.py|2026-12-09|0e3ad109|claude-opus-5-5
 carranca/helpers/jinja_helper.py|2026-11-12|896464c4|claude-fable-5-1
 carranca/common/abort_handler.py|2026-11-12|66ad7735|claude-fable-5-1
-carranca/common/app_constants.py|2026-12-09|84dbb54d|claude-opus-5-5
+carranca/common/app_constants.py|2026-12-10|a9053a97|claude-opus-5-5
 carranca/private/spd_download.py|2026-11-12|50862907|claude-fable-5-1
 carranca/private/sep_ids_download.py|2026-11-12|28144feb|claude-fable-5-1
 carranca/private/received_files/download_record.py|2026-11-12|9f2bb774|claude-fable-5-1
@@ -32,7 +32,7 @@ carranca/helpers/dv_version_helper.py|2026-12-02|52a41968|claude-opus-5-5
 carranca/public/display_html.py|2026-11-10|66f0e559|claude-sonnet-5-5
 carranca/common/igniter.py|2026-12-09|c963b8ba|claude-opus-5-5
 carranca/common/Args.py|2026-11-09|2e25cdc1|claude-sonnet-5-5
-carranca/private/validate_process/submit.py|2026-12-04|a3ad095a|claude-opus-5-5
+carranca/private/validate_process/submit.py|2026-12-10|a6b8246f|claude-opus-5-5
 carranca/common/Sidekick.py|2026-11-12|823a25e6|claude-fable-5-1
 carranca/private/sep_validate.py|2026-12-03|1430684a|claude-opus-5-5
 carranca/private/received_files/fetch_records.py|2026-11-06|04c75d33|claude-opus-5-5
@@ -108,13 +108,14 @@ carranca/static/js/log_file_grid.js|2026-12-03|513c95a1|claude-opus-5-5
 carranca/templates/private/log_file_grid.html.j2|2026-12-03|4946695c|claude-opus-5-5
 carranca/helpers/dwnLd_goo_helper.py|2026-12-04|997341e6|claude-opus-5-5
 carranca/helpers/dwnLd_pub_helper.py|2026-12-04|d63d28b3|claude-opus-5-5
-carranca/private/revalidate_file.py|2026-12-04|936e49ea|claude-opus-5-5
+carranca/private/revalidate_file.py|2026-12-10|9e427cff|claude-opus-5-5
 carranca/private/validate_process/Cargo.py|2026-12-04|c21df06f|claude-opus-5-5
 carranca/private/validate_process/ProcessData.py|2026-12-04|095f5cd5|claude-opus-5-5
 carranca/private/validate_process/check.py|2026-12-09|c4039530|claude-opus-5-5
-carranca/private/validate_process/email.py|2026-12-04|95defd31|claude-opus-5-5
+carranca/private/validate_process/email.py|2026-12-10|55c8b043|claude-opus-5-5
 carranca/private/validate_process/register.py|2026-12-09|0356388d|claude-opus-5-5
-carranca/private/validate_process/rv_process.py|2026-12-09|68312e29|claude-opus-5-5
 carranca/private/validate_process/spdata.py|2026-12-04|cbee30f5|claude-opus-5-5
 carranca/public/routes.py|2026-12-04|67423477|claude-opus-5-5
 carranca/tools/check_claude_seals.py|2026-12-09|0377f6d6|claude-opus-5-5
+carranca/private/validate_process/process.py|2026-12-10|7479a59b|claude-opus-5-5
+carranca/private/validate_process/unzip.py|2026-12-10|6a34bd70|claude-opus-5-5

@@ -46,11 +46,11 @@ def unzip(cargo: Cargo) -> Next_Cargo:
                 zip_file.extractall(unzip_folder)
                 msg_error = ""
 
-        sidekick.display.info(f"[unzip]: The file was unpacked in [{unzip_folder}].")
+        sidekick.display.info(f"[unzip]: The file was unpacked into [{unzip_folder}].")
     except Exception as e:
         msg_exception = str(e)
         error_code = task_code + ModuleErrorCode.RECEIVE_FILE_UNZIP.value
-        sidekick.display.fatal(f"[unzip]: Error unzipping file [{zip_full_name}] in [{unzip_folder}]: [{e}].")
+        sidekick.display.fatal(f"[unzip]: Error unzipping file [{zip_full_name}] into [{unzip_folder}]: [{e}].")
 
     # goto module spdata.py
     return cargo.update(error_code, msg_error, msg_exception)

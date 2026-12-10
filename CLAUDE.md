@@ -177,4 +177,4 @@ on a Linux VM (production runs only on Linux; Windows is for development). Built
 | # | Description | Status |
 |---|---|---|
 | 1 | Flask-Login `current_user` becomes Anonymous in `sep_edit` after a redirect from `sep_grid` | Believed resolved (Miguel, 2026-07), not confirmed; treat as live if it recurs |
-| 2 | Orphaned files after a failed unzip/submit break the next `data_validate` run | Looks solved: both entry points clean up in a `finally` (since 2026-06-24); to confirm with a corrupt zip, then a good one |
+| 2 | Orphaned files after a failed unzip/submit break the next `data_validate` run | Resolved 2026-12-10: corrupt ZIP (242), then the same ZIP good, validated; both entry points clean up in a `finally` |

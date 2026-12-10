@@ -69,16 +69,16 @@ def email(cargo: Cargo, user_report_full_name: str) -> Next_Cargo:
         send_email(recipients, cargo.email_texts, email_body_params, user_report_full_name)
         # only the addresses ("email,name" items, ";" separated)
         cargo.report_sent_to = ", ".join(item.split(",")[0].strip() for item in recipients.to.list())
-        sidekick.display.info(f"{proc}An email was sent to [{recipients.to}] with the result of the {what}.")
+        sidekick.display.info(f"{proc}The {what} report was emailed to [{cargo.report_sent_to}].")
 
         task_code += 2  # 4
         UserDataFiles.update(cargo.table_udf_key, h_email_started_at=cargo.email_started_at, email_sent=True)
-        sidekick.display.info(f"{proc}The {what} process DB record was updated with the email info.")
+        sidekick.display.info(f"{proc}The email's time and status were saved in the DB record.")
         task_code = 0  # !important
     except Exception as e:
         task_code += 5
         msg_exception = str(e)
-        sidekick.display.fatal(f"{proc}There was a problem sending the results email: {msg_exception}.")
+        sidekick.display.fatal(f"{proc}There was a problem sending the report email: [{msg_exception}].")
 
     error_code = 0 if task_code == 0 else ModuleErrorCode.RECEIVE_FILE_EMAIL.value + task_code
     return cargo.update(error_code, "uploadFileEmail_failed", msg_exception)

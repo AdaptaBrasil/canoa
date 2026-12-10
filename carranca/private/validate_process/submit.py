@@ -81,7 +81,7 @@ def _store_report_result(ui_name: str, stdout_result_pattern: str, cargo: Cargo,
 
                 # warn if more than one match
                 if len(rd) > 1:
-                    sidekick.display.warn(_local_result(f"{len(rd)} data matched. Expected only 1."))
+                    sidekick.display.warn(_local_result(f"{len(rd)} results matched; only 1 expected."))
 
     except Exception as e:
         # produce a meaningful, short, DB-safe fallback string
@@ -105,7 +105,7 @@ def _store_report_result(ui_name: str, stdout_result_pattern: str, cargo: Cargo,
                 validated=cargo.validated,
             )
         except Exception as e:
-            sidekick.display.error(f"Error saving data_validate result: {result_json_str} [{e}]")
+            sidekick.display.error(f"[submit]: Error saving data_validate result: {result_json_str} [{e}]")
 
 
 def submit(cargo: Cargo) -> Next_Cargo:
@@ -159,7 +159,7 @@ def submit(cargo: Cargo) -> Next_Cargo:
 
         result_ext = _cfg.output_file.ext.lower()  # ⚠️ keep always the same case (all lower)
         final_report_file_name = f"{_cfg.output_file.name}{result_ext}"
-        sidekick.display.info(f"{proc}Preparing to submit file '{final_report_file_name}'.")
+        sidekick.display.info(f"{proc}Preparing to submit the unzipped files; expected report: '{final_report_file_name}'.")
         final_report_full_name = path.join(_path_read, final_report_file_name)
         try:
             task_code = 5  # 5

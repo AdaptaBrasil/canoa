@@ -27,7 +27,20 @@ b. **Revalidation process, full review + merge**: `validate_process/*` shared by
    2026-12-03: a real revalidation already passed on production (receipt 2026-12-03_63FC, the current `rv_*` code):
    the reference the merged code must match.
    **Then issue #2** (scheduled AFTER MERGE): send a corrupt zip, then a good one; if the good one passes, mark
-   open issue #2 (orphaned files) resolved in CLAUDE.md.
+   open issue #2 (orphaned files) resolved in CLAUDE.md. DONE 2026-12-10 (242, then the same ZIP validated).
+   2026-12-10 (β 6.27): step 4 done (`process` + `process_stored` share `_run`, `rv_process.py` deleted, revalidation
+   codes +1000); **test 4 waits until the merge is done** (Miguel): a revalidation that fails `check_stored`
+   (eg a stored file one byte longer) -> 1225 in the message and the log, no user_data_files row.
+   **UI texts: shared section `validateProcess`** (Miguel, 2026-12-10; HOW to resolve the keys: discuss when needed,
+   eg a `section` parameter on `set_msg_error`/`set_msg_fatal`, the entry point knows `process`'s keys are
+   validateProcess's; revalidate_file's `_revalidate` mixes its own keys with process_stored's): the keys the shared
+   `validate_process/*` modules return live once, in `validateProcess`; an entry's section keeps only its own keys
+   (`uploadFileSuccess`, adapted per flow). Also there: "com" -> "como" in `uploadFileZip_unknown`. 7 keys now: `uploadFileZip_unknown`,
+   `uploadFileZip_corrupted`, `uploadFileZip_extraction_error`, `spd_extract_error`, `receiveFileSubmit_error`,
+   `uploadFileEmail_failed`, `uploadFileError`; step 5 adds `receiveFileAdmit_bad_lock`, `receiveFileException`.
+   **CLEANUP PROCEDURE, after the version is published** (production on the new code): delete those keys' copies
+   from sections `receiveFile` and `revalidateFile` (both schemas, via update_canoa.sql). Until then the copies stay:
+   the old code in production still reads them.
 c. **README.md, rewrite** (asked 2026-12-01): the repo's front page on GitHub, now that Mauro runs Canoa.
    Scope to agree first (eg what Canoa is, setup on Windows/Linux, validator launchers `run_validate.*` /
    `run_fake_validate.*`, deploy, links to `carranca/docs/`).
@@ -67,6 +80,9 @@ g. **Upload › GD link error 223** (noted 2026-12-04, Miguel's test): four impr
      exported) -> its own text: *"o link aponta para um documento do Google (Docs/Sheets), n&atilde;o para um arquivo;
      envie um ZIP"*.
    - The name in the message is the working name (`00212_2026-12-09_c9ia13_That's the ...`), not the cloud's name only.
+   - Leftover downloads (2026-12-09): a failed cloud download, or a downloaded file rejected later (eg 218, not a
+     ZIP), stays in `user_files/downloaded/<user>/` (the Google Sheets attempt left a 0-byte file); nothing removes
+     it. The family of issue #2, in the downloads folder: remove the working file when the download or the process fails.
 h. **user_data_files timestamps** (noted 2026-12-04, low priority): the trigger `user_data_files__on_ins_upd` stamps
    `registered_at`, `email_sent_at` and `error_at` with `now()`, the time the TRANSACTION started (eg `registered_at`
    ~3 s before `d_register_started_at`) -> `clock_timestamp()`; its function also names `canoa_dev.` (db_version,
@@ -99,13 +115,17 @@ k. **Active users before a deploy** (noted 2026-12-09; **LAST: only once every o
 
 ---
 
-## 2026-12-09 — β 6.26 revalidation merge step 3 (check); not-a-ZIP message; upload errors show the message only
+## 2026-12-10 — β 6.27 revalidation merge step 4 (process); log texts; issue #2 resolved
 
-1. **Revalidation merge, step 3:** `check.py` serves both flows: `_infrastructure_task_code` (2, 4..6, 9..13, 17,
-   once), `check` (upload: 1, 3, 7, 8 first) and `check_stored` (revalidation: 14..16, the debugging bypass);
-   `rv_check.py` deleted, `rv_process` uses `check_stored`.
-2. **Not a ZIP** (task 8, error 218, in practice a cloud file): its own text `receiveFile.receiveFileCheck_bad_ext`,
-   with the file's name (`{1}`, receive_file passes `pd.received_original_name`).
-3. **Upload errors with a code:** `_log_issue` FATAL (was ERROR in 3 places) -> message only (the form came back
-   with an empty SEP list); OK goes back to the upload form (`dlgFormCloseAction = request.path`).
+1. **Revalidation merge, step 4:** `process.py` serves both flows: `process` (upload, same signature and return)
+   and `process_stored` (revalidation, returns the cargo too) share `_run`, the module loop + the final
+   `UserDataFiles.update`; `_Flow` holds what differs (log tag `[process]`/`[rv_process]`, words, error offset).
+   `rv_process.py` deleted, `revalidate_file.py` calls `process_stored`.
+2. **Revalidation error codes +1000** (`REVALIDATION_ERROR_OFFSET`): added where a module returns its error, so
+   the message, the log and user_data_files get the same code (eg check_stored 225 -> 1225; exceptions 13xx).
+3. **Log texts** reviewed (process, email, submit, unzip): "ended" (was "end"), "DB" (was "db"), the e-mail line
+   shows the addresses only (was `[address,Name]`), submit names the expected report (it read as the file
+   submitted), "unpacked into", `[submit]:` tag on the result-save error; the fatal "raised error code" line now
+   comes first and also for a failure before `register` (it was missing there, eg 218).
+4. **Issue #2 resolved** (CLAUDE.md): a tampered ZIP (242), then the same ZIP good: validated, folders cleaned.
 ---

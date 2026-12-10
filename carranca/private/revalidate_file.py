@@ -115,7 +115,7 @@ def _revalidate(udf_id: int) -> _Revalidate_Key:
     Runs synchronously (~1.5 min): one SEP per request.
     """
     # same as receive_file.py: Cargo imports receive_file
-    from .validate_process.rv_process import rv_process
+    from .validate_process.process import process_stored
 
     proc = "revalidate_file"
     error_code_base = ModuleErrorCode.REVALIDATE_FILE.value
@@ -194,9 +194,7 @@ def _revalidate(udf_id: int) -> _Revalidate_Key:
             f"[{proc}]: {app_user.name} revalidates [{udf.ticket}] of SEP [{sep_data.fullname}]"
             + f", report to {'adm' if report_recipient is None else report_recipient.name}."
         )
-        error_code, msg_id, _, cargo = rv_process(
-            app_user, report_recipient, sep_data, pd, src_full_name, udf.file_size, udf.file_crc32
-        )
+        error_code, msg_id, _, cargo = process_stored(app_user, report_recipient, sep_data, pd, src_full_name, udf.file_size, udf.file_crc32)
         if error_code > 0:
             return error_code, msg_id, ()
         elif cargo.validated:

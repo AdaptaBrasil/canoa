@@ -96,7 +96,7 @@ codebase (2026-07-24) and that assumption was wrong: `Sep.get_visible_seps_of_sc
 (`models/private/sep.py:206`) is the **only** place `Sep.visible` is ever filtered on, and it's
 called from exactly one place — `scm_data.py`'s `get_scm_data()`, which powers the Schema-export
 screens (`scm_export_ui_display.py`, `scm_export_db.py`). Everywhere else — `/sep_grid`, the nav
-menu, `receive_file.py`'s SEP picker, `sep_edit` itself — `visible` is completely inert. A
+menu, `receive_file.py`'s (now `validate_file.py`) SEP picker, `sep_edit` itself — `visible` is completely inert. A
 "hidden" SEP still shows up in its manager's menu, still accepts data submissions, still edits
 normally (confirmed: `sep_form_data.py:69`'s `Sep.get_row()` and `sep_new_edit.py:212`'s
 assignment have no visibility filter at all — restoring a hidden SEP back to `visible=True`

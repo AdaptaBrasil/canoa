@@ -14,7 +14,8 @@ Each file's CRC32 at time of fix is tracked in `claude-certificate.txt`, the tam
 a. **Grid module** — DONE β 6.17 (2026-12-01): all 7 grids on `CanoaAgGrid`, restore-row-by-code, `bool` kind,
    #91 (ag-grid pinned to 36.3.0, object selection syntax), all browser-checked; see `docs/grid-generalization.md`.
    sep_validate restores by `sep_id` too (β 6.19).
-b. **Revalidation process, full review + merge**: `validate_process/*` shared by upload and revalidation,
+b. DONE 2026-12-11 (step 6, docs: CLAUDE.md, README, pages-index, run-canoa, revalidation.md, log_user_sep-operations;
+   the old UI sections deleted, β 6.30) -- **Revalidation process, full review + merge**: `validate_process/*` shared by upload and revalidation,
    the provisional `rv_*` files merged into the shared modules (`process(modules=)`), per the plan of
    2026-11-05 (`revalidate_file.py` mirrored on `receive_file.py`, section `revalidateFile`,
    `REVALIDATE_FILE = 1100`). Review first, merge second.

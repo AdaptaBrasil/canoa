@@ -10,14 +10,17 @@
 
 A validação do arquivo ```zip``` é realizado por um aplicativo externo, o
     [```Validador```](https://github.com/AdaptaBrasil/data_validate),
-    e gerenciado por ```.private.upload_file.process.py```
+    e gerenciado por ```.private.validate_process.process.py```
     que consta dos seguintes módulos:
+
+A revalidação de um arquivo já armazenado (```revalidate_file.py```) usa os mesmos módulos;
+    seus códigos de erro são os do envio + 1000 (ver ```carranca/docs/revalidation.md```).
 
 
 > Ao lado do nome da unidade é mostrado [módulo python e o Código Base de Erro (```CBE```), ver ```.helpers.error_helper.py```]
 
 
-1. ### _Admit_ [```receive_file.py```, ```CBE```:```200```] ###
+1. ### _Admit_ [```validate_file.py```, ```CBE```:```200```] ###
    #### Recebe arquivo ou link do usuário ####
     - Cria o formulário para o usuário informar:
         + Nome do arquivo

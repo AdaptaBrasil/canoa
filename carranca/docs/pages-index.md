@@ -70,7 +70,8 @@ Modules related to the management and display of Strategic Sectors (SEPs).
 Core modules for routing, user session management, and data validation processes.
 
 -   `carranca/private/routes.py`: The central router for all private endpoints. Defines all URLs accessible after a user has logged in (e.g., `/home`, `/sep_grid`, `/scm_grid`).
--   `carranca/private/receive_file.py`: Handles the initial file upload process for data validation. It performs preliminary checks on uploaded files or Google Drive links before passing them to the validation pipeline.
+-   `carranca/private/validate_file.py`: Handles the file upload for data validation (route `receive_file`). It performs preliminary checks on uploaded files or Google Drive links before passing them to the validation pipeline (`validate_process/process.py`).
+-   `carranca/private/revalidate_file.py`: Revalidates a SEP's stored file (called by `sep_validate.py`), through the same pipeline (`process_stored`). See `docs/revalidation.md`.
 -   `carranca/private/AppUser.py`: A wrapper class around Flask-Login's `current_user` to provide application-specific properties and methods for the logged-in user (e.g., `is_power`, `seps`).
 -   `carranca/private/JinjaUser.py`: A "slimmer" version of `AppUser` designed to be safely passed to Jinja2 templates, exposing only necessary and non-sensitive user information.
 -   `carranca/private/wtforms.py`: Defines all WTForms classes used in the private section for forms like file receiving, password changes, and SEP/Schema editing.
@@ -88,9 +89,8 @@ Core modules for routing, user session management, and data validation processes
 -   `SAtelier-info/satelier-infra-resume.md`: A comprehensive summary of the project's staging infrastructure, server setup, port forwarding rules, and deployment history.
 
 -   **`receive_file`**: The user-facing form for uploading a file or providing a Google Drive link for data validation.
-    -   `carranca/private/receive_file.py`: Back-end logic that performs initial checks and passes the file to the validation pipeline.
-    -   `carranca/templates/private/receive_file.j2`: Jinja2 template that renders the file upload form.
-    -   `carranca/static/js/receive_file.js`: Front-end JavaScript to manage the state of the form (e.g., toggling between file upload and URL input).
+    -   `carranca/private/validate_file.py`: Back-end logic that performs initial checks and passes the file to the validation pipeline.
+    -   `carranca/templates/private/receive_file.html.j2`: Jinja2 template that renders the file upload form (and its script, toggling between file upload and URL input).
 
 ---
 <small>_eof_</small>

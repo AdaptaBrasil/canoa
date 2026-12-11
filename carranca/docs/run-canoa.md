@@ -271,10 +271,10 @@ bugged copy to `log_files/`.
 - [base.py](../models/base.py) (`get_row`/`get_rows`) — raises if a requested column name
   doesn't exist on the table/view, instead of letting SQLAlchemy fail silently later.
 - [ui_db_texts_manager.py](../helpers/ui_db_texts_manager.py) and the `ValidateProcessConfig`
-  call sites ([process.py](../private/validate_process/process.py),
-  [rv_process.py](../private/validate_process/rv_process.py),
-  [revalidate_file.py](../private/revalidate_file.py),
-  [receive_file.py](../private/receive_file.py)) — passed through so those subsystems can
+  call sites ([process.py](../private/validate_process/process.py), `process` and `process_stored`,
+  [entry_common.py](../private/validate_process/entry_common.py), `new_process_data`, used by
+  [validate_file.py](../private/validate_file.py) and [revalidate_file.py](../private/revalidate_file.py))
+  — passed through so those subsystems can
   log/behave more verbosely.
 - [pw_helper.py](../helpers/pw_helper.py)'s `internal_logout()` — skips the normal logout
   path when a power user is debugging (the UI-text-cache flush that belongs there is still

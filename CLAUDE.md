@@ -125,7 +125,10 @@ on a Linux VM (production runs only on Linux; Windows is for development). Built
 
 ### Validate Process
 
-- `validate_process/*` modules are shared by upload and revalidation; `rv_*` files are provisional.
+- **Two entry points, one process:** `validate_file.py` (upload) and `revalidate_file.py` (a stored file) share every
+  `validate_process/*` module: `entry_common.py` (process data, admit/lock, cleanup), `process.py` (`process` /
+  `process_stored`, one loop), `check.py` (`check` / `check_stored`). One UI section, `validateProcess`.
+  Revalidation error codes = the upload's + 1000 (eg 1225). Design: `docs/revalidation.md`.
 - **`validated`:** column `user_data_files.validated`, set by `submit.py` (report ready and `report_tests > 0`);
   `vw_base_data_files` only exposes it. Not `error_code` (last failing step), not `validated_at` (stamped
   before the report is checked), not `validator_version` ("?" junk).
@@ -146,8 +149,9 @@ on a Linux VM (production runs only on Linux; Windows is for development). Built
 
 ### Processing Lock
 
-- Sentinel file-based lock: `_validating.lock` with lazy TTL expiry; the entry points (`receive_file.py`,
-  `revalidate_file.py`) release it and remove the user's work folders in a `finally`.
+- Sentinel file-based lock: `_validating.lock` with lazy TTL expiry (`entry_common.admit`); the entry points
+  (`validate_file.py`, `revalidate_file.py`) release it and remove the user's work folders in a `finally`, only
+  when they hold the lock.
 - Integrates into existing `task_code`/`msg_exception` pattern.
 
 ### Auth & Security

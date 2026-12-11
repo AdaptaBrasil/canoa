@@ -1,20 +1,17 @@
 """
-Initialize the receive file process
+Validate file: the upload of a file (local or cloud link) to validate
+    the user's data (validate_process/process.py, after the form's checks)
 
 Part of Canoa `File Validation` Processes
-Equipe da Canoa -- 2024
+Equipe da Canoa -- 2024 —— 12.2026
 mgd
 """
 
 # cSpell: ignore werkzeug wtforms tmpl urlname upload_file
 import html
-import time
-import shutil
 import mimetypes
-from os import path, remove
-from math import ceil
 from flask import request
-from typing import TYPE_CHECKING, Any, List, Tuple
+from typing import TYPE_CHECKING, Any, List
 from markupsafe import Markup
 from werkzeug.utils import secure_filename
 
@@ -22,27 +19,34 @@ from werkzeug.utils import secure_filename
 from .wtforms import ReceiveFileForm
 from ..common.Display import Display
 from ..common.UIDBTexts import UIDBTexts
-from ..common.ups_handler import ups_handler
-from ..common.app_context_vars import sidekick, app_user
-from ..common.app_error_assistant import AppStumbled, ModuleErrorCode
-from ..config.ValidateProcessConfig import ValidateProcessConfig
-
+from .log_file_download import log_file_link
 from ..helpers.py_helper import now, is_str_none_or_empty
+from ..common.ups_handler import ups_handler
 from ..helpers.file_helper import ensure_folder_exists
 from ..helpers.jinja_helper import process_template
 from ..helpers.types_helper import Jinja_Template, Usual_Dict, Jinja_Rendered
 from ..helpers.route_helper import get_private_response_data, get_form_input_value, init_response_vars
+from ..common.app_context_vars import sidekick, app_user
 from .received_files.constants import FILE_ORIGIN_CLOUD, FILE_ORIGIN_LOCAL
-from ..helpers.dwnLd_goo_helper import is_gd_url_valid, download_public_google_file
 from ..helpers.js_consts_helper import js_form_sec_check, js_ui_dictionary
+from ..helpers.dwnLd_goo_helper import is_gd_url_valid, download_public_google_file
+from ..common.app_error_assistant import AppStumbled, ModuleErrorCode
 from ..helpers.ui_db_texts_manager import UITextsKeys
 from .validate_process.ProcessData import ProcessData
-from .log_file_download import log_file_link
+from .validate_process.entry_common import (
+    ADMITTED,
+    ADMIT_LOCK_ERROR,
+    ADMIT_FOLDER_ERROR,
+    ADMIT_CLEANUP_ERROR,
+    RECEIVE_FILE_DEFAULT_ERROR,
+    VALIDATE_PROCESS_SECTION,
+    admit,
+    new_process_data,
+    cleanup_folders,
+)
 
 if TYPE_CHECKING:
     from .UserSep import UserSep, UserSepList
-
-RECEIVE_FILE_DEFAULT_ERROR: str = "uploadFileError"
 
 # link em gd de test em mgd account https://drive.google.com/file/d/1yn1fAkCQ4Eg1dv0jeV73U6-KETUKVI58/view?usp=sharing
 
@@ -60,7 +64,7 @@ def _do_sep_placeholderOption(fullname: str) -> "UserSep":
     return sep_fake
 
 
-def receive_file() -> Jinja_Template:
+def validate_file() -> Jinja_Template:
     # Leave it here, unless you know why you need to change it.
     from .validate_process.process import process
 
@@ -109,92 +113,14 @@ def receive_file() -> Jinja_Template:
             case _:
                 _, msg_arg = ui_db_texts.set_msg_info(msg_id, (show_code, msg_arg))
 
-        sidekick.display.type(msg_type, msg_arg)
+        sidekick.display.type(msg_type, html.unescape(msg_arg))  # a UI text is HTML (eg `n&atilde;o`), the log is plain text
         return local_error
-
-    def _cleanup_user_folders(proc, pd: ProcessData | None, rm_user_folders: bool, rm_lock_folder: bool) -> bool:
-        """
-        Cleans the three user folders used during the processing and validation of the uploaded file.
-        """
-        if not pd:
-            return False
-
-        def _rm(folder: str):
-            kind = sidekick.display.Kind
-            _k = kind.FATAL
-            try:
-                if not path.isdir(folder):
-                    result, _k = ("not found.", kind.WARN)
-                elif shutil.rmtree(folder) or path.isdir(folder):  # rmtree(folder) -> None
-                    result, _k = ("not removed", kind.FATAL)
-                else:
-                    result, _k = ("removed.", kind.INFO)
-
-                sidekick.display.print(_k, f"[{proc}]: The intermediate process folder '{folder}' was {result}")
-            except Exception as e:
-                sidekick.display.error(
-                    f"[{proc}]: The contents of the intermediate process folders {folder} was *not* removed due to an error: [{e}]."
-                )
-
-            return _k in [kind.INFO, kind.WARN]
-
-        _w = True
-        _r = True
-        _l = True
-        if rm_lock_folder:
-            _l = _rm(pd.path.data_tunnel_user_lock)
-
-        if rm_user_folders:
-            _w = _rm(pd.path.data_tunnel_user_write)
-            _r = _rm(pd.path.data_tunnel_user_read)
-
-        return _w and _r and _l  # don't concatenate functions ;—)
-
-    def _lock_process(ui_db_texts: UIDBTexts, pd: ProcessData, task_code: int) -> bool:
-        """
-        Checks/acquires the processing lock for a user folder.
-        Returns True if lock acquired (caller may proceed), False if not
-        Errors are prepared bt _log_issue(...)
-        """
-
-        def _log(remaining_min: int):
-            _log_issue(ui_db_texts, Display.Kind.WARN, 0, "receiveFileAdmit_wait", task_code, str(remaining_min))
-            ui_db_texts.display_msg_only = True
-            return
-
-        result = False
-        lock_file = path.join(pd.path.data_tunnel_user_lock, pd.lock.file_name)
-        if path.isfile(lock_file):
-            age_minutes = (time.time() - path.getmtime(lock_file)) / 60
-            if (remaining := pd.lock.ttl_min - age_minutes) > 0:
-                _log(ceil(remaining))
-                return False
-
-            # maybe a 'stale lock left by a crashed process' — remove before recreating
-            # TODO 2026-07-23 ver se existe processo travado e fecha-o (psutil), Refs #94
-            try:
-                remove(lock_file)
-            except OSError:
-                pass  # another concurrent request may have just removed it — that's fine
-
-        # create it
-        try:
-            open(lock_file, "x").close()
-            result = True
-        except FileExistsError:
-            # lost the race against another request, treat as locked
-            _log(pd.lock.ttl_min)
-        except Exception as e:
-            sidekick.display.error(f"Lock process on folder [{lock_file}] failed: {e}.")
-            _log_issue(ui_db_texts, Display.Kind.FATAL, 0, "receiveFileAdmit_bad_lock", task_code)
-
-        return result
 
     remove_user_folders = True
     process_locked = False
     pd: ProcessData | None = None
     try:
-        tmpl_ffn, is_get, ui_db_texts = get_private_response_data("receiveFile")
+        tmpl_ffn, is_get, ui_db_texts = get_private_response_data(VALIDATE_PROCESS_SECTION, "receive_file")
 
         if is_get:
             return _get_template(ui_db_texts, 0)
@@ -238,34 +164,29 @@ def receive_file() -> Jinja_Template:
             return _get_template(ui_db_texts, 0)
 
         # Instantiate Process Data helper
-        task_code = 13
-
-        def doProcessData() -> Tuple[bool, bool, ProcessData]:
-            validate_process_cfg = ValidateProcessConfig(sidekick.debugging)
-            common_folder = sidekick.config.COMMON_PATH
-            pd = ProcessData(
-                app_user.code,
-                app_user.folder,
-                common_folder,
-                validate_process_cfg.dv_app.folder,
-                validate_process_cfg.dv_app.batch,
-                FILE_ORIGIN_CLOUD if has_url else FILE_ORIGIN_LOCAL,
-            )
-            return validate_process_cfg.debug_process, validate_process_cfg.remove_user_folders, pd
-
-        task_code += 1  # 14
-        debug_process, remove_user_folders, pd = doProcessData()
+        task_code = 14
+        validate_process_cfg, pd = new_process_data(FILE_ORIGIN_CLOUD if has_url else FILE_ORIGIN_LOCAL)
+        debug_process = validate_process_cfg.debug_process
+        remove_user_folders = validate_process_cfg.remove_user_folders
 
         task_code += 1  # 15
-
-        if not ensure_folder_exists(pd.path.data_tunnel_user_lock):
+        # the work area: lock folder, lock, [init] cleanup (entry_common.py); the `finally` releases the lock
+        process_locked = (admit_status := admit(pd)) == ADMITTED
+        if admit_status == ADMIT_FOLDER_ERROR:
             task_code += 1  # 16
             error_code = _log_issue(ui_db_texts, Display.Kind.FATAL, 0, RECEIVE_FILE_DEFAULT_ERROR, task_code)
             return _get_template(ui_db_texts, error_code)
-        elif not (process_locked := _lock_process(ui_db_texts, pd, task_code + 2)):  # 17
+        elif admit_status == ADMIT_LOCK_ERROR:
+            task_code += 2  # 17
+            _log_issue(ui_db_texts, Display.Kind.FATAL, 0, "receiveFileAdmit_bad_lock", task_code)
             return _get_template(ui_db_texts, 0)
-        elif not _cleanup_user_folders("init", pd, True, False):
-            task_code += 4  # 18
+        elif admit_status > 0:  # locked by another request: the remaining minutes
+            task_code += 2  # 17
+            _log_issue(ui_db_texts, Display.Kind.WARN, 0, "receiveFileAdmit_wait", task_code, str(admit_status))
+            ui_db_texts.display_msg_only = True
+            return _get_template(ui_db_texts, 0)
+        elif admit_status == ADMIT_CLEANUP_ERROR:
+            task_code += 3  # 18
             error_code = _log_issue(ui_db_texts, Display.Kind.FATAL, 0, RECEIVE_FILE_DEFAULT_ERROR, task_code)
             return _get_template(ui_db_texts, error_code)
         elif has_file:
@@ -303,7 +224,7 @@ def receive_file() -> Jinja_Template:
         error_code, msg_id, _ = process(app_user, sep_data, file_data, pd, received_at, valid_extensions)
 
         if error_code == 0:
-            _, msg = ui_db_texts.set_msg_success("uploadFileSuccess", (pd.user_receipt, app_user.email))
+            _, msg = ui_db_texts.set_msg_success("validateFileSuccess", (pd.user_receipt, app_user.email))
             sidekick.display.debug(msg)
         else:
             # {1}: the file's name (eg receiveFileCheck_bad_ext); the other texts process returns ignore it
@@ -318,7 +239,7 @@ def receive_file() -> Jinja_Template:
         jHtml = process_template(tmpl_ffn, **ui_db_texts)
     finally:
         if process_locked:
-            _cleanup_user_folders("exit", pd, remove_user_folders, True)
+            cleanup_folders("exit", pd, remove_user_folders, True)
 
     return jHtml
 

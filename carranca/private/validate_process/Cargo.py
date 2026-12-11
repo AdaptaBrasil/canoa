@@ -12,7 +12,7 @@ Part of Canoa `File Validation` Processes
 from datetime import datetime
 from typing import TypeAlias, Optional, Tuple
 
-from ..receive_file import RECEIVE_FILE_DEFAULT_ERROR
+from .entry_common import RECEIVE_FILE_DEFAULT_ERROR
 
 from ..AppUser import AppUser
 from ...helpers.py_helper import Usual_Dict, is_str_none_or_empty, now

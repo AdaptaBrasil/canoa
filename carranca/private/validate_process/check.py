@@ -78,7 +78,7 @@ def check(cargo: Cargo, file_data: object | str, valid_ext: List[str]) -> Next_C
             task_code = 7
         elif not any(cs.received_file_name.lower().endswith(ext.strip().lower()) for ext in valid_ext):
             task_code = 8
-            msg_error = "receiveFileCheck_bad_ext"  # not a ZIP; in practice a cloud file (receive_file's 211 stops a local one)
+            msg_error = "receiveFileCheck_bad_ext"  # not a ZIP; in practice a cloud file (validate_file's 211 stops a local one)
         else:
             task_code = _infrastructure_task_code(cargo)
 

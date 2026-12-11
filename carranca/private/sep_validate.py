@@ -69,7 +69,7 @@ def get_sep_validate_grid() -> Jinja_Rendered:
             ui_db_texts[msg_kind] = msg_text  # a compiled msg, from revalidate_file's own section
             ui_db_texts.display_msg_only = False  # any msg (success too) shows above the grid
             if error_code > 0:
-                # the "text below" of the error msg: the log file name, as receive_file.py
+                # the "text below" of the error msg: the log file name, as validate_file.py
                 ui_db_texts.set_value(UITextsKeys.Msg.tech, log_file_link(sidekick.log_filename))
 
         task_code += 1  # 3

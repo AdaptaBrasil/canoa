@@ -26,20 +26,18 @@ b. **Revalidation process, full review + merge**: `validate_process/*` shared by
    user_data_files row, `validated`, the report, the manager's email, and the grid back on the revalidated SEP.
    2026-12-03: a real revalidation already passed on production (receipt 2026-12-03_63FC, the current `rv_*` code):
    the reference the merged code must match.
+   2026-12-10 (β 6.28): step 5 done (`validate_process/entry_common.py`); the `rv_*` files are all gone, so step 6
+   is docs only (CLAUDE.md, README, pages-index, run-canoa, revalidation.md, log_user_sep-operations).
    **Then issue #2** (scheduled AFTER MERGE): send a corrupt zip, then a good one; if the good one passes, mark
    open issue #2 (orphaned files) resolved in CLAUDE.md. DONE 2026-12-10 (242, then the same ZIP validated).
    2026-12-10 (β 6.27): step 4 done (`process` + `process_stored` share `_run`, `rv_process.py` deleted, revalidation
    codes +1000); **test 4 waits until the merge is done** (Miguel): a revalidation that fails `check_stored`
    (eg a stored file one byte longer) -> 1225 in the message and the log, no user_data_files row.
-   **UI texts: shared section `validateProcess`** (Miguel, 2026-12-10; HOW to resolve the keys: discuss when needed,
-   eg a `section` parameter on `set_msg_error`/`set_msg_fatal`, the entry point knows `process`'s keys are
-   validateProcess's; revalidate_file's `_revalidate` mixes its own keys with process_stored's): the keys the shared
-   `validate_process/*` modules return live once, in `validateProcess`; an entry's section keeps only its own keys
-   (`uploadFileSuccess`, adapted per flow). Also there: "com" -> "como" in `uploadFileZip_unknown`. 7 keys now: `uploadFileZip_unknown`,
-   `uploadFileZip_corrupted`, `uploadFileZip_extraction_error`, `spd_extract_error`, `receiveFileSubmit_error`,
-   `uploadFileEmail_failed`, `uploadFileError`; step 5 adds `receiveFileAdmit_bad_lock`, `receiveFileException`.
-   **CLEANUP PROCEDURE, after the version is published** (production on the new code): delete those keys' copies
-   from sections `receiveFile` and `revalidateFile` (both schemas, via update_canoa.sql). Until then the copies stay:
+   **UI texts: ONE section `validateProcess`** (Miguel, 2026-12-10, β 6.28): both entry points (validate_file.py,
+   revalidate_file.py) and the keys the shared modules return use it; = receiveFile + revalidateFile, the
+   conflict `uploadFileSuccess` -> `validateFileSuccess` / `revalidateFileSuccess`.
+   **CLEANUP PROCEDURE, after the version is published** (production on the new code): delete the sections
+   `receiveFile` and `revalidateFile` with their items (both schemas, via update_canoa.sql). Until then they stay:
    the old code in production still reads them.
 c. **README.md, rewrite** (asked 2026-12-01): the repo's front page on GitHub, now that Mauro runs Canoa.
    Scope to agree first (eg what Canoa is, setup on Windows/Linux, validator launchers `run_validate.*` /
@@ -112,20 +110,33 @@ k. **Active users before a deploy** (noted 2026-12-09; **LAST: only once every o
    Considered and rejected (2026-12-09): clearing the reset token by activity (`last_seen_at` > token time), as the
    trigger does on a real login: an old session alive on another PC would cancel a reset the user really needs.
    The token stays as is (it expires by itself). A `last_seen_at` column needs a throttle (eg once per 5 min).
+l. **Debug lines in the log file, in debug mode** (Miguel, 2026-12-10): today the start-up's "Messages printed"
+   counts the DEBUG lines (eg `[¤] 11`), but the log file has none: `Sidekick._echo` sends them as `logger.debug`
+   and the file takes INFO and up (`LOG_MIN_LEVEL = logging.INFO`, BaseConfig.py; `do_log_file`, `__init__.py`:404).
+   Fix: pass `logging.DEBUG` to `do_log_file` when the app runs in debug mode; production stays INFO.
 
 ---
 
-## 2026-12-10 — β 6.27 revalidation merge step 4 (process); log texts; issue #2 resolved
+## 2026-12-10 — β 6.28 revalidation merge step 5 (entry points share entry_common.py); receive_file.py renamed validate_file.py
 
-1. **Revalidation merge, step 4:** `process.py` serves both flows: `process` (upload, same signature and return)
-   and `process_stored` (revalidation, returns the cargo too) share `_run`, the module loop + the final
-   `UserDataFiles.update`; `_Flow` holds what differs (log tag `[process]`/`[rv_process]`, words, error offset).
-   `rv_process.py` deleted, `revalidate_file.py` calls `process_stored`.
-2. **Revalidation error codes +1000** (`REVALIDATION_ERROR_OFFSET`): added where a module returns its error, so
-   the message, the log and user_data_files get the same code (eg check_stored 225 -> 1225; exceptions 13xx).
-3. **Log texts** reviewed (process, email, submit, unzip): "ended" (was "end"), "DB" (was "db"), the e-mail line
-   shows the addresses only (was `[address,Name]`), submit names the expected report (it read as the file
-   submitted), "unpacked into", `[submit]:` tag on the result-save error; the fatal "raised error code" line now
-   comes first and also for a failure before `register` (it was missing there, eg 218).
-4. **Issue #2 resolved** (CLAUDE.md): a tampered ZIP (242), then the same ZIP good: validated, folders cleaned.
+1. **Revalidation merge, step 5:** new `validate_process/entry_common.py`, shared by both entry points:
+   `new_process_data(file_origin)` (config + ProcessData; was `doProcessData` and revalidate's inline copy),
+   `admit(pd)` (lock folder, lock, `[init]` cleanup; returns ADMITTED, the minutes left or an ADMIT_* error),
+   `lock_process`, `cleanup_folders` (the upload's logging version), `RECEIVE_FILE_DEFAULT_ERROR` (Cargo no longer
+   imports an entry point). Each entry point turns admit's status into its own message, same keys and task codes.
+   The revalidation now logs its `[init]`/`[exit]` folder lines too.
+2. **`receive_file.py` -> `validate_file.py`** (function `validate_file()`); the route `/receive_file`, its template,
+   JS, menu and the DB section `receiveFile` keep their names.
+3. **Upload, task code of a failed `[init]` cleanup:** 18 as its comment said (it was 19, `+= 4` from 15).
+4. **A failed `[init]` cleanup releases the lock in `admit`** (the caller does not hold it); before, the `finally`
+   released it and tried the removal of the work folders once more.
+5. **DB, `update_canoa.sql`:** typo in `uploadFileZip_unknown` ("reconhecido com um" -> "como um"), every copy.
+   New section `validateProcess` = every key of `receiveFile` + `revalidateFile` (they stay until the version is
+   published, then a cleanup deletes them); `uploadFileSuccess` -> `validateFileSuccess` / `revalidateFileSuccess`.
+6. **One UI texts section for both entry points:** validate_file.py and revalidate_file.py load `validateProcess`
+   (`VALIDATE_PROCESS_SECTION`, entry_common.py); the upload's template keeps its name (`receive_file`).
+7. **The upload's message to the user is logged as plain text** (`_log_issue`, validate_file.py): a UI text is HTML,
+   the log showed `n&atilde;o`; now `html.unescape`.
+8. **Tested** (Miguel, 2026-12-10, canoa_dev): local and cloud upload validated; tampered ZIP 242 ("como");
+   revalidation of a stand-in file 1225 (the deferred test 4); revalidation of row 1741 validated.
 ---

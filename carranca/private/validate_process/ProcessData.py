@@ -114,9 +114,7 @@ class ProcessData:
             # External batch origin (copy from here if not exists or newer)
             self.data_validate = path.join(self.apps_parent_path, data_validate_folder)
 
-    def __init__(
-        self, user_code: str, user_folder: str, common_folder: str, data_validate_folder: str, batch_name: str, file_origin: str
-    ):
+    def __init__(self, user_code: str, user_folder: str, common_folder: str, data_validate_folder: str, batch_name: str, file_origin: str):
         self._user_folder = user_folder
         # This is a unique key for the file name and a unique key in the data base
         self.file_ticket = get_file_ticket(user_code)  # = user_code
@@ -128,7 +126,7 @@ class ProcessData:
         self.file_was_uploaded = not self.file_was_downloaded  # L & S: the uploaded folder
         self.file_was_received = file_origin != FILE_ORIGIN_STORAGE  # L & C: the user sent it; S: revalidation
         self.path = self._Path(self, user_folder, common_folder, data_validate_folder, batch_name)
-        # values are given in receive_file.py (& revalidate_file.py)
+        # values are given in validate_file.py (& revalidate_file.py)
         self.received_file_name = ""
         self.received_original_name = ""
         # revalidation (S): the stored file's (full_name, size, crc32), set in revalidate_file.py

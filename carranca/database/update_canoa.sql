@@ -16,7 +16,7 @@
 -- cSpell:ignore regclass appmenu mainmenu ltimos estrat gicos
 
 set search_path to canoa_dev;  -- ⚠️ canoa_dev for testing, canoa for production; same name in `expected` below
-set canoa.app_version to '6.26';  -- ⚠️ the app version of this deploy: db_updates gets it, the check after commit compares it
+set canoa.app_version to '6.28';  -- ⚠️ the app version of this deploy: db_updates gets it, the check after commit compares it
 
 begin;
 
@@ -38,18 +38,70 @@ begin
 end $$;
 
 -- ============================================================================
--- 2026-12-09 Upload: a file that is not a ZIP (check.py task 8, error 218), in practice a cloud file (a local one
--- stops earlier, at 211); its own text instead of the generic uploadFileError.
+-- 2026-12-10 Typo in the "not a ZIP" message (unzip.py task 2, error 242; revalidation 1242):
+-- 'reconhecido com um arquivo zip' -> 'reconhecido como um arquivo zip', in every copy of the text
+-- (sections receiveFile and revalidateFile today). Idempotent: a fixed text no longer matches.
 -- ============================================================================
 
+update ui_items
+   set text = replace(text, 'reconhecido com um ', 'reconhecido como um ')
+ where name = 'uploadFileZip_unknown'
+   and text like '%reconhecido com um %';
+
+-- ============================================================================
+-- 2026-12-10 One section for both validation entry points: validateProcess = receiveFile + revalidateFile
+-- (validate_file.py: upload, revalidate_file.py: revalidation, and the keys the shared modules of validate_process/*
+-- return). Every key of both sections, copied after the typo fix above; the one conflict, uploadFileSuccess
+-- (different texts), becomes validateFileSuccess (upload) and revalidateFileSuccess (revalidation).
+-- The sections receiveFile and revalidateFile STAY until the new version is published (production still reads
+-- them); then a cleanup deletes both (.tech-control/claude-mgd-fixes.md, job b).
+-- ============================================================================
+
+insert into ui_sections (id_locale, name, title)
+select loc.id, 'validateProcess', 'Valida&ccedil;&atilde;o e revalida&ccedil;&atilde;o de arquivos'
+  from ui_locales loc
+on conflict do nothing;
+
+-- receiveFile: every key, uploadFileSuccess as validateFileSuccess
 insert into ui_items (id_section, name, text, description)
-select sec.id, 'receiveFileCheck_bad_ext',
-       'O arquivo ''{1}'' baixado da nuvem n&atilde;o &eacute; um arquivo ZIP <code>[{0}]</code>.',
-       'check.py task 8 (extension): a cloud file that is not a ZIP; {0} the code, {1} the file name'
-  from ui_sections sec
- where sec.name_lower = 'receivefile'
+select vp.id, case when itm.name = 'uploadFileSuccess' then 'validateFileSuccess' else itm.name end, itm.text, itm.description
+  from ui_sections vp
+  join ui_sections src on src.name_lower = 'receivefile' and src.id_locale = vp.id_locale
+  join ui_items itm on itm.id_section = src.id
+ where vp.name_lower = 'validateprocess'
 on conflict (id_section, name) do update set text = excluded.text
  where ui_items.text is distinct from excluded.text;
+
+-- revalidateFile: the keys receiveFile does not have (the shared ones are identical), uploadFileSuccess as revalidateFileSuccess
+insert into ui_items (id_section, name, text, description)
+select vp.id, case when itm.name = 'uploadFileSuccess' then 'revalidateFileSuccess' else itm.name end, itm.text, itm.description
+  from ui_sections vp
+  join ui_sections src on src.name_lower = 'revalidatefile' and src.id_locale = vp.id_locale
+  join ui_items itm on itm.id_section = src.id
+ where vp.name_lower = 'validateprocess'
+on conflict (id_section, name) do nothing;
+
+-- check: every key of both sections is in validateProcess (a missing one stops the script: rollback)
+do $$
+declare
+  missing text;
+begin
+  select string_agg(distinct src.name_lower || '.' || itm.name, ', ') into missing
+    from ui_items itm
+    join ui_sections src on src.id = itm.id_section and src.name_lower in ('receivefile', 'revalidatefile')
+   where not exists (
+         select 1
+           from ui_items vpi
+           join ui_sections vp on vp.id = vpi.id_section and vp.name_lower = 'validateprocess' and vp.id_locale = src.id_locale
+          where vpi.name = case
+                             when itm.name <> 'uploadFileSuccess' then itm.name
+                             when src.name_lower = 'receivefile' then 'validateFileSuccess'
+                             else 'revalidateFileSuccess'
+                           end);
+  if missing is not null then
+    raise exception 'update_canoa.sql: ERROR section [validateProcess] misses [%]. Nothing was applied (rollback).', missing;
+  end if;
+end $$;
 
 -- ============================================================================
 -- db_updates: one row per run of this script (table created by hand, 2026-11-12).
@@ -57,8 +109,8 @@ on conflict (id_section, name) do update set text = excluded.text
 -- ============================================================================
 
 insert into db_updates (app_version, last_change, notes)
-values (current_setting('canoa.app_version'), '2026-12-09',
-        'receiveFile.receiveFileCheck_bad_ext (upload: a cloud file that is not a ZIP, error 218)');
+values (current_setting('canoa.app_version'), '2026-12-10',
+        'uploadFileZip_unknown: typo "com um" -> "como um" (every section); new section validateProcess = receiveFile + revalidateFile');
 
 commit;
 

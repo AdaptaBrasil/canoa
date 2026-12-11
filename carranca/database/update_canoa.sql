@@ -1,12 +1,14 @@
 -- update_canoa.sql
 -- Pending DB changes, to apply first on canoa_dev, then on canoa (production).
 -- Only PENDING sections live here: after a deploy has applied them to both schemas, they leave the
--- file (git history keeps them; the last full versions are 0cda2dd (β 6.18), 9fe2a71 (β 6.19) and 3506620 (β 6.29)).
+-- file (git history keeps them; the last full versions are 0cda2dd (β 6.18), 9fe2a71 (β 6.19), 3506620 (β 6.29) and b8a0711 (β 6.30)).
 --
 -- Schema-independent: no `canoa.` prefixes. Set the target schema below, in the
 -- `set search_path` line and in the guard's `expected`; a mismatch stops the script.
 -- Unqualified names in the views are bound to it at creation time.
 -- Run the whole script (DBeaver: Alt+X), not statement by statement.
+-- After an ERROR the transaction stays open (aborted, SQL Error 25P02 on the next statement): run `rollback;`,
+-- or set DBeaver › SQL Processing › Error handling to "Stop + rollback".
 -- Idempotent: it can run again on a DB that already has (part of) it.
 -- Jinja placeholders in a text: write them [[name]] and wrap the text in replace(replace(.., '[[', '{{'), ']]', '}}');
 -- DBeaver takes a literal {{name}} for a parameter to bind, and binding it overwrites the placeholder.
@@ -37,40 +39,7 @@ begin
   raise notice 'Running... please wait. Success ends with a SUCCESS line. If the script stops with an ERROR, nothing was applied (rollback).';
 end $$;
 
--- ============================================================================
--- 2026-12-11 Cleanup: the sections receiveFile and revalidateFile leave, with their items. Since β 6.28 every key
--- lives in validateProcess (uploadFileSuccess as validateFileSuccess / revalidateFileSuccess) and production runs
--- β 6.29, so nothing reads them. Guard: every old key must exist in validateProcess, or nothing is deleted.
--- ui_items.id_section has no cascade: items first, then the sections. Idempotent: a second run finds nothing.
--- ============================================================================
-
-do $$
-declare
-  missing text;
-begin
-  select string_agg(src.name || '.' || itm.name, ', ' order by src.name, itm.name) into missing
-    from ui_sections src
-    join ui_items itm on itm.id_section = src.id
-   where src.name_lower in ('receivefile', 'revalidatefile')
-     and not exists (
-           select 1
-             from ui_sections vp
-             join ui_items vpi on vpi.id_section = vp.id
-            where vp.name_lower = 'validateprocess'
-              and vp.id_locale = src.id_locale
-              and vpi.name = case when itm.name <> 'uploadFileSuccess' then itm.name
-                                  when src.name_lower = 'receivefile' then 'validateFileSuccess'
-                                  else 'revalidateFileSuccess' end);
-  if missing is not null then
-    raise exception 'update_canoa.sql: ERROR keys missing in validateProcess: [%]. Nothing was applied (rollback).', missing;
-  end if;
-end $$;
-
-delete from ui_items
- where id_section in (select id from ui_sections where name_lower in ('receivefile', 'revalidatefile'));
-
-delete from ui_sections
- where name_lower in ('receivefile', 'revalidatefile');
+-- (no pending sections: the last one, applied to canoa_dev and canoa at β 6.30, left the file)
 
 -- ============================================================================
 -- db_updates: one row per run of this script (table created by hand, 2026-11-12).
@@ -79,7 +48,7 @@ delete from ui_sections
 
 insert into db_updates (app_version, last_change, notes)
 values (current_setting('canoa.app_version'), '2026-12-11',
-        'UI sections receiveFile and revalidateFile deleted (validateProcess has every key)');
+        '(no pending sections)');
 
 commit;
 

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import re
 import sys
+import html
 import time
 from enum import IntEnum
 from math import log10, modf
@@ -191,6 +192,7 @@ class Display:
         just_return: bool = False,
         at: float | None = None,  # a perf_counter() moment: the line is stamped then, not now (eg the start-up's [init|0:00.000])
     ) -> str | None:
+        """Prints msg as is; the kind methods (info, error, ...) unescape HTML entities first, the log is plain text."""
         if self.mute_all:
             return None
 
@@ -269,25 +271,25 @@ class Display:
         return tag or name, self.elapsed(started, at), text
 
     def type(self, kind: Kind, msg: str, prompt: str = "", icon_output: bool | None = None) -> None:
-        self.print(kind, msg, prompt, icon_output)
+        self.print(kind, html.unescape(msg), prompt, icon_output)
 
     def simple(self, msg: str, prompt: str | None = None, icon_output: bool | None = None) -> None:
-        self.print(Display.Kind.USER, msg, prompt, icon_output)
+        self.print(Display.Kind.USER, html.unescape(msg), prompt, icon_output)
 
     def info(self, msg: str, prompt: str | None = None, icon_output: bool | None = None) -> None:
-        self.print(Display.Kind.INFO, msg, prompt, icon_output)
+        self.print(Display.Kind.INFO, html.unescape(msg), prompt, icon_output)
 
     def warn(self, msg: str, prompt: str | None = None, icon_output: bool | None = None) -> None:
-        self.print(Display.Kind.WARN, msg, prompt, icon_output)
+        self.print(Display.Kind.WARN, html.unescape(msg), prompt, icon_output)
 
     def error(self, msg: str, prompt: str | None = None, icon_output: bool | None = None) -> None:
-        self.print(Display.Kind.ERROR, msg, prompt, icon_output)
+        self.print(Display.Kind.ERROR, html.unescape(msg), prompt, icon_output)
 
     def debug(self, msg: str, prompt: str | None = None, icon_output: bool | None = None) -> None:
-        self.print(Display.Kind.DEBUG, msg, prompt, icon_output)
+        self.print(Display.Kind.DEBUG, html.unescape(msg), prompt, icon_output)
 
     def fatal(self, msg: str, prompt: str | None = None, icon_output: bool | None = None) -> None:
-        self.print(Display.Kind.FATAL, msg, prompt, icon_output)
+        self.print(Display.Kind.FATAL, html.unescape(msg), prompt, icon_output)
 
     def set_prompt(self, value: str) -> str:
         p = self.prompt

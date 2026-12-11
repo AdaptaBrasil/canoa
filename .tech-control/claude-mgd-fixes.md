@@ -49,6 +49,8 @@ d. **Menu as data** — done 2026-12-01 (β 6.19), Miguel's design: `templates/i
    Jinja global `main_menu_texts(j_user)` (get_section, cached, Shift+Sair refreshes; placeholders rendered; missing → [name]).
    `navigator_old.html.j2` deleted 2026-12-02; the row `appMenu.menuHeaders` deleted by the β 6.19 script.
 e. **Log files: rotation + cleanup** (noted 2026-12-03, **scheduled: AFTER MERGE**; a GitHub issue of its own):
+   2026-12-11 measured on the VM: 152 KB in 19 files (2026-11-11 to 12-10), ~5 KB a day -> **rotation dropped**;
+   the cleanup stays, low priority (its pattern must also match the old `Canoa_2026-11-11_b9k74h.log.1`).
    first measure the VM's `log_files` sizes. Rotation: a new log each week (`TimedRotatingFileHandler` renames the
    old file, breaks the name pattern and `sidekick.log_filename`: not small). Cleanup: automatic at start-up in
    `do_log_file`, keep ~90 days (an error report can come weeks late), never the current log; preferred to a
@@ -87,7 +89,7 @@ h. **user_data_files timestamps** (noted 2026-12-04, low priority): the trigger 
    log_user_sep), the schema written in. Also: `g_email_started_at` is never written (the code writes
    `h_email_started_at`, a leftover column?); a revalidation leaves `a_received_at` and `c_check_started_at` empty
    (as the old `rv_*` code did).
-j. **`[init]` "folder not found" warnings** (noted 2026-12-09, low priority): at the start of each validation
+j. DONE β 6.30 (debug lines, Miguel: the information can help) -- **`[init]` "folder not found" warnings** (noted 2026-12-09, low priority): at the start of each validation
    `[init]` logs `[▲] The intermediate process folder '.../data' was not found` (and `report`), because the previous
    run's `[exit]` already removed them: the normal case, so not a warning (info, or no line at all).
 k. **Active users before a deploy** (noted 2026-12-09; **LAST: only once every other job is done**, Miguel): users close the tab instead of [Sair],
@@ -98,31 +100,27 @@ k. **Active users before a deploy** (noted 2026-12-09; **LAST: only once every o
    Considered and rejected (2026-12-09): clearing the reset token by activity (`last_seen_at` > token time), as the
    trigger does on a real login: an old session alive on another PC would cancel a reset the user really needs.
    The token stays as is (it expires by itself). A `last_seen_at` column needs a throttle (eg once per 5 min).
-l. **Debug lines in the log file, in debug mode** (Miguel, 2026-12-10): today the start-up's "Messages printed"
+l. DONE β 6.30 -- **Debug lines in the log file, in debug mode** (Miguel, 2026-12-10): today the start-up's "Messages printed"
    counts the DEBUG lines (eg `[¤] 11`), but the log file has none: `Sidekick._echo` sends them as `logger.debug`
    and the file takes INFO and up (`LOG_MIN_LEVEL = logging.INFO`, BaseConfig.py; `do_log_file`, `__init__.py`:404).
    Fix: pass `logging.DEBUG` to `do_log_file` when the app runs in debug mode; production stays INFO.
 
 ---
 
-## 2026-12-10 — β 6.29 log in columns: day, time, kind, tag and a validation's own elapsed time (job i); Shift+Sair re-reads the validator's version
+## 2026-12-11 — β 6.30 the log is plain text; debug lines in the log file in debug mode; old UI sections deleted
 
-1. **Log line = 7 columns** `user|day|time|kind|tag|elapsed|message` (Miguel's design), eg
-   `002|00d|21:32:25.079|i|check|0:00.017|The uploaded file [...] was successfully verified.`; every line has all of
-   them (empty when none), the message last (a `|` in it only adds columns to its right). Excel/Calc: Delimited `|`.
-   `day` = days since start-up (`00d`), `time` = wall clock; `kind` = the icon without brackets (i ▲ ! ¤ ×); `tag` = the
-   module's leading `[tag]: `, moved out of the message. The first line gives the date: "System started on 10-12-2026."
-2. **Console, the readable form:** `Canoa: 002 00d 21:32:25.079 [i] [check|0:00.017]: msg` (now with the user id).
-3. **A validation's own clock** (`Display.set_process`/`restore_process`, a ContextVar: one per request): `process.py`
-   `_run` starts it, the start-up's is `[init]` (igniter.py -> main.py). Before, `process.py` restarted the clock of the
-   SHARED `sidekick.display`, so during a validation every user's lines got its clock. `set_elapsed_output` is gone
-   (`set_clock_output`, main.py's count pieces).
-4. **Fatal icon `[×]`** (was 🚨: an emoji, double width, shown in color or as a box by some fonts and by Excel).
-5. **Sidekick:** the user id is computed once (`_user_id`, given to Display) for the console and the log; its "loading
-   the user" guard is per thread (a class flag shared by every thread: a request's line could be dropped from the log
-   while another request loaded its user); a line printed while the user loads gets `usr?`.
-6. **Shift+Sair also re-reads the validator's version** (`DVInfo.refresh_now`, routes.py); the next page shows it.
-   The automatic refresh (APP_REFRESH_DV_INFO_MIN) shares `_start_refresh`.
-7. **Tested** (Miguel, 2026-12-10, canoa_dev): start-up and one upload, the log opened in LibreOffice Calc (`|` detected,
-   52 lines, 7 columns each); the automatic refresh found 0.0.2-fake.
+1. **Plain text in the log** (Miguel's design): `Display`'s kind methods (`info`, `warn`, `error`, `fatal`, `debug`,
+   `simple`, `type`) unescape HTML entities first, `print` prints as is (the low level, its docstring says so). Fixes the
+   UI texts logged with entities: `sep_mgmt_notify.py:94` (`emailException`, job m), `spd_new_edit.py:172`,
+   `validate_file.py:228`, and `ups_handler.py:132` (its `html.escape(str(e))` comes back to the real text);
+   `validate_file.py:116` drops its own `html.unescape`.
+2. **Debug mode: the log file takes the DEBUG lines** (job l, `__init__.py`: `logging.DEBUG` when `APP_DEBUGGING`);
+   production stays at `LOG_MIN_LEVEL` (INFO).
+3. **`[init]` "folder not found" is a debug line** (job j, `entry_common.py`); `_rm` counts DEBUG (already gone) as a
+   success with INFO (removed): with WARN out of the list, a missing folder would have failed the `[init]` cleanup.
+4. **DB:** the UI sections `receiveFile` and `revalidateFile` deleted with their items (guard: every key in
+   `validateProcess` first), applied on canoa_dev and canoa (2026-12-11), script in `b8a0711`; `update_canoa.sql` reset,
+   its header says to run `rollback;` after an ERROR (the transaction stays open, SQL Error 25P02).
+5. **Tested** (Miguel, 2026-12-11, canoa_dev, debug): an upload of a tampered ZIP (242): the message logged as plain
+   text, DEBUG lines in the file, the `[init]` folder lines with `¤`, the validation went on.
 ---

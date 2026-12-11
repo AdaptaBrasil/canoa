@@ -126,7 +126,8 @@ def cleanup_folders(proc: str, pd: ProcessData | None, rm_user_folders: bool, rm
         _k = kind.FATAL
         try:
             if not path.isdir(folder):
-                result, _k = ("not found.", kind.WARN)
+                # the normal case: the previous run's [exit] already removed it
+                result, _k = ("not found.", kind.DEBUG)
             elif shutil.rmtree(folder) or path.isdir(folder):  # rmtree(folder) -> None
                 result, _k = ("not removed", kind.FATAL)
             else:
@@ -138,7 +139,7 @@ def cleanup_folders(proc: str, pd: ProcessData | None, rm_user_folders: bool, rm
                 f"[{proc}]: The contents of the intermediate process folders {folder} was *not* removed due to an error: [{e}]."
             )
 
-        return _k in [kind.INFO, kind.WARN]
+        return _k in [kind.INFO, kind.DEBUG]  # removed, or already gone
 
     _w = True
     _r = True

@@ -18,11 +18,14 @@
   Before that, Claude tests what it can: compile, Jinja parse, node tests, read-only queries on `canoa_dev`.
 - **Commit:** an entry in `.tech-control/claude-mgd-fixes.md`, seals in `.tech-control/claude-certificate.txt`, the
   `APP_VERSION` bump, and the message approved by Miguel first (English, user-visible changes first).
+  Before it, check `update_canoa.sql`: a section already applied on both `canoa_dev` and `canoa` leaves the file.
   Work happens on `wip/canoa-ag-grid`, pushed; `master` follows it by fast-forward.
 
 ## Deploy (with DB changes)
 - **Order:** commit + push → `master` (fast-forward) → backup of `canoa` → `update_canoa.sql` on `canoa`
-  (switch its two schema lines!) → VM `git pull` + `../rema.sh` → Shift+Sair.
+  (switch its two schema lines!) → VM `git pull` + `../rema.sh` → Shift+Sair → **reset `update_canoa.sql`**
+  (schema lines back to `canoa_dev`, the applied sections out) + commit + push, the same day (2026-12-11: forgotten
+  after β 6.29, found the next morning).
 - **Backup file name** (DBeaver's File name pattern), eg `${schema}_pre-003471b_v6.22_${timestamp}.dump`:
 
   | Part | Example | Meaning |

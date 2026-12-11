@@ -113,7 +113,7 @@ def validate_file() -> Jinja_Template:
             case _:
                 _, msg_arg = ui_db_texts.set_msg_info(msg_id, (show_code, msg_arg))
 
-        sidekick.display.type(msg_type, html.unescape(msg_arg))  # a UI text is HTML (eg `n&atilde;o`), the log is plain text
+        sidekick.display.type(msg_type, msg_arg)  # type() unescapes the UI text's HTML (eg `n&atilde;o`), the log is plain text
         return local_error
 
     remove_user_folders = True

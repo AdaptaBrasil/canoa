@@ -47,6 +47,7 @@ started = time.perf_counter()
 import json
 import jinja2
 import socket
+import logging
 
 from http import HTTPStatus
 from flask import Flask, render_template, request
@@ -401,7 +402,9 @@ def _create_app_and_log_file(app_name: str):
         g_sk.config.LOG_FILE_STATUS = "off"
     else:
         cfg = g_sk.config
-        error, full_name, level = do_log_file(app, cfg.LOG_FILE_PATH, cfg.LOG_MIN_LEVEL)
+        # debug mode: the file also takes the DEBUG lines (the start-up's "Messages printed" counts them); production stays at LOG_MIN_LEVEL
+        min_level = logging.DEBUG if cfg.APP_DEBUGGING else cfg.LOG_MIN_LEVEL
+        error, full_name, level = do_log_file(app, cfg.LOG_FILE_PATH, min_level)
         info = f"file '{full_name}' levels '{level}' and above"
         if not error:
             _info(f"Logging to {info}.")

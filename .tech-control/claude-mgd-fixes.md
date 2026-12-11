@@ -87,18 +87,6 @@ h. **user_data_files timestamps** (noted 2026-12-04, low priority): the trigger 
    log_user_sep), the schema written in. Also: `g_email_started_at` is never written (the code writes
    `h_email_started_at`, a leftover column?); a revalidation leaves `a_received_at` and `c_check_started_at` empty
    (as the old `rv_*` code did).
-i. **Log: dd-24 hour wall-clock time per line** (Miguel's design, 2026-12-04; after the merge): each line starts with
-   `dd-hh:mm:ss.mmm`, dd = days since the log started (a log can live for days); today the first column is the
-   elapsed time since start-up, minutes only (eg `21:30.937`), restarted at 0 by `process.py` for each validation,
-   so a line's real time cannot be read (`common/Display.py` `elapsed()`). The log's first line gives the date:
-   `sys|00-hh:mm:ss.mmm[i] 04-12-2026 Log started`.
-   A validation prints its OWN elapsed time, between its tag and the colon: `002|00-18:08:37.742[i] [process] 0:06.718: ...`
-   (the start in `cargo`, eg `cargo.elapsed()`, used by every module's tag). Why: today `process.py`/`rv_process.py`
-   restart the clock of the SHARED `sidekick.display`, so while a validation runs every user's lines get its clock,
-   and lines from several users cannot be read in order. The shared reset (`set_elapsed_output`) goes away.
-   The start-up's tag too (Miguel, 2026-12-04): `sys|00-18:08:37.742[i] [init]: 0:00.000 System started.` (today
-   `sys|0:00.000[i]  System started.`, stamped at `started` by `Display.print(at=)`, igniter.py `_start_fuse`).
-   To decide: whether the console shows the same format.
 j. **`[init]` "folder not found" warnings** (noted 2026-12-09, low priority): at the start of each validation
    `[init]` logs `[▲] The intermediate process folder '.../data' was not found` (and `report`), because the previous
    run's `[exit]` already removed them: the normal case, so not a warning (info, or no line at all).
@@ -117,26 +105,24 @@ l. **Debug lines in the log file, in debug mode** (Miguel, 2026-12-10): today th
 
 ---
 
-## 2026-12-10 — β 6.28 revalidation merge step 5 (entry points share entry_common.py); receive_file.py renamed validate_file.py
+## 2026-12-10 — β 6.29 log in columns: day, time, kind, tag and a validation's own elapsed time (job i); Shift+Sair re-reads the validator's version
 
-1. **Revalidation merge, step 5:** new `validate_process/entry_common.py`, shared by both entry points:
-   `new_process_data(file_origin)` (config + ProcessData; was `doProcessData` and revalidate's inline copy),
-   `admit(pd)` (lock folder, lock, `[init]` cleanup; returns ADMITTED, the minutes left or an ADMIT_* error),
-   `lock_process`, `cleanup_folders` (the upload's logging version), `RECEIVE_FILE_DEFAULT_ERROR` (Cargo no longer
-   imports an entry point). Each entry point turns admit's status into its own message, same keys and task codes.
-   The revalidation now logs its `[init]`/`[exit]` folder lines too.
-2. **`receive_file.py` -> `validate_file.py`** (function `validate_file()`); the route `/receive_file`, its template,
-   JS, menu and the DB section `receiveFile` keep their names.
-3. **Upload, task code of a failed `[init]` cleanup:** 18 as its comment said (it was 19, `+= 4` from 15).
-4. **A failed `[init]` cleanup releases the lock in `admit`** (the caller does not hold it); before, the `finally`
-   released it and tried the removal of the work folders once more.
-5. **DB, `update_canoa.sql`:** typo in `uploadFileZip_unknown` ("reconhecido com um" -> "como um"), every copy.
-   New section `validateProcess` = every key of `receiveFile` + `revalidateFile` (they stay until the version is
-   published, then a cleanup deletes them); `uploadFileSuccess` -> `validateFileSuccess` / `revalidateFileSuccess`.
-6. **One UI texts section for both entry points:** validate_file.py and revalidate_file.py load `validateProcess`
-   (`VALIDATE_PROCESS_SECTION`, entry_common.py); the upload's template keeps its name (`receive_file`).
-7. **The upload's message to the user is logged as plain text** (`_log_issue`, validate_file.py): a UI text is HTML,
-   the log showed `n&atilde;o`; now `html.unescape`.
-8. **Tested** (Miguel, 2026-12-10, canoa_dev): local and cloud upload validated; tampered ZIP 242 ("como");
-   revalidation of a stand-in file 1225 (the deferred test 4); revalidation of row 1741 validated.
+1. **Log line = 7 columns** `user|day|time|kind|tag|elapsed|message` (Miguel's design), eg
+   `002|00d|21:32:25.079|i|check|0:00.017|The uploaded file [...] was successfully verified.`; every line has all of
+   them (empty when none), the message last (a `|` in it only adds columns to its right). Excel/Calc: Delimited `|`.
+   `day` = days since start-up (`00d`), `time` = wall clock; `kind` = the icon without brackets (i ▲ ! ¤ ×); `tag` = the
+   module's leading `[tag]: `, moved out of the message. The first line gives the date: "System started on 10-12-2026."
+2. **Console, the readable form:** `Canoa: 002 00d 21:32:25.079 [i] [check|0:00.017]: msg` (now with the user id).
+3. **A validation's own clock** (`Display.set_process`/`restore_process`, a ContextVar: one per request): `process.py`
+   `_run` starts it, the start-up's is `[init]` (igniter.py -> main.py). Before, `process.py` restarted the clock of the
+   SHARED `sidekick.display`, so during a validation every user's lines got its clock. `set_elapsed_output` is gone
+   (`set_clock_output`, main.py's count pieces).
+4. **Fatal icon `[×]`** (was 🚨: an emoji, double width, shown in color or as a box by some fonts and by Excel).
+5. **Sidekick:** the user id is computed once (`_user_id`, given to Display) for the console and the log; its "loading
+   the user" guard is per thread (a class flag shared by every thread: a request's line could be dropped from the log
+   while another request loaded its user); a line printed while the user loads gets `usr?`.
+6. **Shift+Sair also re-reads the validator's version** (`DVInfo.refresh_now`, routes.py); the next page shows it.
+   The automatic refresh (APP_REFRESH_DV_INFO_MIN) shares `_start_refresh`.
+7. **Tested** (Miguel, 2026-12-10, canoa_dev): start-up and one upload, the log opened in LibreOffice Calc (`|` detected,
+   52 lines, 7 columns each); the automatic refresh found 0.0.2-fake.
 ---

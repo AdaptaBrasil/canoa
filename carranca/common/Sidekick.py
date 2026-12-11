@@ -39,6 +39,7 @@ Sidekick
 # cSpell:ignore sqlalchemy mgd appcontext timespec
 
 import re
+import threading
 from flask import Flask, current_app, has_request_context
 from typing import TYPE_CHECKING, cast
 from collections import deque
@@ -61,8 +62,6 @@ class Sidekick:
     A handy hub for sidekick objects for flask + Python (ƒ+py)
     """
 
-    _echoing = False
-
     def __init__(self, config: "DynamicConfig", display: Display):
 
         # from ..models.public.user import User # Avoid early access
@@ -77,6 +76,9 @@ class Sidekick:
         # Display lines echoed before the log file exists (the igniter's), kept for attach_logger()
         self._echo_buffer: deque[tuple[Display.Kind, str]] = deque(maxlen=500)
         self._echo_logger: Logger | None = None
+        # per thread: two requests load their users at the same time (a shared flag made one of them lose its line)
+        self._loading_user = threading.local()
+        display.user_id = self._user_id
         echo = ""
         pending = display.take_pending_echo()  # the igniter's lines, printed before this Sidekick existed
         if self.config.SIDEKICK_LOG:
@@ -136,6 +138,26 @@ class Sidekick:
         for kind, log_text in buffered:
             self._echo(kind, log_text)
 
+    def _user_id(self) -> str:
+        """
+        User column of the console and the log (Display.user_id): the request's user (eg `002`, `000` not logged in),
+        `sys` with no request (start-up, threads), `usr?` for a line printed while the user loads, `usr!` on an error.
+        """
+        if not has_request_context():
+            return "sys"
+        elif getattr(self._loading_user, "active", False):
+            return "usr?"  # loading the user printed a line: asking again would loop
+
+        self._loading_user.active = True
+        try:
+            return f"{(current_user.id if current_user.is_active else 0):03d}"
+        except Exception as e:
+            if logger := self._echo_logger or (self.app.logger if self.app else None):
+                logger.debug(f"Current user load error in {self.__class__.__name__}: [{e}]")
+            return "usr!"
+        finally:
+            self._loading_user.active = False
+
     def _echo(self, kind: Display.Kind, log_text: str):
         # attach_logger()'s logger (start-up) or else the current app's
         logger = self._echo_logger or (self.app.logger if self.app else None)
@@ -144,22 +166,7 @@ class Sidekick:
             self._echo_buffer.append((kind, log_text))
             return
 
-        if self._echoing:
-            # avoid a  recursive error
-            return
-
-        self._echoing = True
-        user_id = "sys"  # no request: start-up
-        try:
-            if has_request_context():
-                user_id = f"{(current_user.id if current_user.is_active else 0):03d}"
-        except Exception as e:
-            logger.debug(f"Current user load error in {self.__class__.__name__}: [{e}]")
-            user_id = "usr!"
-        finally:
-            self._echoing = False
-
-        text = f"{user_id}|{_ANSI_COLOR.sub('', log_text)}"
+        text = _ANSI_COLOR.sub("", log_text)
 
         match kind:
             case Display.Kind.PROMPT | Display.Kind.ELAPSED | Display.Kind.USER:

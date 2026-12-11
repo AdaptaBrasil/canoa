@@ -68,12 +68,25 @@ class DVInfo:
         self._refresh_min = max_minutes
 
     def _refresh_if_stale(self) -> None:
-        if self._refresh and self.is_stale(self._refresh_min) and self.begin_reading():
-            try:
-                self._refresh()  # the thread it starts calls end_reading() when done
-            except Exception:
-                self.end_reading()  # no thread, or it would stay "reading" forever
-                raise
+        if self.is_stale(self._refresh_min):
+            self._start_refresh()
+
+    def refresh_now(self) -> bool:
+        """
+        Read again now, whatever the age of the last lookup (eg the power user's Shift+Sair): the next read of
+        `.version` gets the new one. False if a lookup is already running.
+        """
+        return self._start_refresh()
+
+    def _start_refresh(self) -> bool:
+        if self._refresh is None or not self.begin_reading():
+            return False
+        try:
+            self._refresh()  # the thread it starts calls end_reading() when done
+        except Exception:
+            self.end_reading()  # no thread, or it would stay "reading" forever
+            raise
+        return True
 
     @property
     def reading(self) -> bool:

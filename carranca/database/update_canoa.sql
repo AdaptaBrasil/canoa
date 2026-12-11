@@ -16,7 +16,7 @@
 -- cSpell:ignore regclass appmenu mainmenu ltimos estrat gicos
 
 set search_path to canoa_dev;  -- ⚠️ canoa_dev for testing, canoa for production; same name in `expected` below
-set canoa.app_version to '6.28';  -- ⚠️ the app version of this deploy: db_updates gets it, the check after commit compares it
+set canoa.app_version to '6.29';  -- ⚠️ the app version of this deploy: db_updates gets it, the check after commit compares it
 
 begin;
 

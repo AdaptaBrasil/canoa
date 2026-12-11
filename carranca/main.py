@@ -88,24 +88,24 @@ else:
 elapsed = (time.perf_counter() - started) * 1000
 sidekick.display.info(f"{APP_NAME} version {APP_VERSION} is now ready for the journey in {sidekick.config.APP_MODE} mode.")
 sidekick.display.debug(f"It took {elapsed:,.0f} ms to create and initialize it.")
+sidekick.display.set_process(None)  # the [init] process clock (igniter.py) ends here
 
 # printed messages ;—)
 _k = sidekick.display.Kind
-elapsed_from = sidekick.display.elapsed_from  # set_elapsed_output(True) alone restarts the clock: keep it to resume
+clock_output = sidekick.display.set_clock_output(False)  # the pieces below carry no clock, only the line that joins them
 try:
-    sidekick.display.set_elapsed_output(False)  # the pieces below carry no elapsed time, only the line that joins them
     counts = []  # _k.USER,
     for k in [_k.INFO, _k.WARN, _k.ERROR, _k.DEBUG, _k.FATAL]:
         # just_return: the piece is built, not printed; a kind not displayed (eg DEBUG with debug off) returns None
         if text := sidekick.display.print(k, str(sidekick.occurrences(k)), "", True, True):
             counts.append(text)
 
-    sidekick.display.set_elapsed_output(True, elapsed_from)
+    sidekick.display.set_clock_output(clock_output)
     sidekick.display.info("Messages printed:  " + ", ".join(counts))
     if (i := sidekick.occurrences(_k.ERROR)) > 1:
         sidekick.display.error(f"Attention: {i} errors occurred during initialization.")
 finally:
-    sidekick.display.set_elapsed_output(True, elapsed_from)
+    sidekick.display.set_clock_output(clock_output)
     sidekick.display.restart_occurrences()
 
 

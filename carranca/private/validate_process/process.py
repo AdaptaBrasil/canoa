@@ -176,7 +176,8 @@ def _run(cargo: Cargo, first_module: Callable[..., Next_Cargo], flow: _Flow) -> 
     error_code = 0
     msg_error = ""
     msg_exception = ""
-    elapsed_output = sidekick.display.set_elapsed_output(True)
+    # process clock of this request: its lines show [<module>|m:ss.mmm], other users' lines are not touched
+    previous_process = sidekick.display.set_process(flow.tag)
 
     sidekick.display.info(_log(flow.begun))
 
@@ -256,7 +257,7 @@ def _run(cargo: Cargo, first_module: Callable[..., Next_Cargo], flow: _Flow) -> 
 
     finally:
         sidekick.display.info(_log(f"The {flow.name} ended with error code [{error_code}]"))
-        sidekick.display.set_elapsed_output(elapsed_output)
+        sidekick.display.restore_process(previous_process)
 
     return error_code, msg_error, msg_exception, cargo
 

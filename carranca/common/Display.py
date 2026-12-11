@@ -12,13 +12,23 @@ mgd 2024-09-27,10-11,12-05
 # for self.echo : Callable[[Display.Kind, str], None]
 from __future__ import annotations
 
+import re
 import sys
 import time
-from collections import deque
-from math import log10, modf
 from enum import IntEnum
+from math import log10, modf
 from typing import List, Callable
 from platform import uname
+from datetime import datetime, timedelta
+from collections import deque
+from contextvars import ContextVar
+
+# Process of THIS thread (request): its name and its start (a perf_counter() moment), see Display.set_process().
+# A ContextVar, because the Display is shared by every request: on the Display, two validations would mix their clocks.
+ProcessClock = tuple[str, float] | None
+_process_clock: ContextVar[ProcessClock] = ContextVar("display_process_clock", default=None)
+# a line's leading tag and the space after it, eg `[check]: `
+_leading_tag = re.compile(r"^\[([^\]\s]+)\]: ?")
 
 
 class Display:
@@ -92,7 +102,7 @@ class Display:
             "[▲] ",  # Warn
             "[!] ",  # Error
             "[¤] ",  # Debug
-            "[🚨] ",  # Fatal
+            "[×] ",  # Fatal (was 🚨: an emoji, twice as wide, shown in color or as a box by some fonts and by Excel)
         ],
         None,  # with_color (bool, use color)
     )
@@ -110,7 +120,7 @@ class Display:
         mute_all: bool = False,
         debug_output: bool | None = None,
         icon_output: bool | None = None,
-        elapsed_from: float | None = None,
+        started_from: float | None = None,  # a perf_counter() moment: the app's start; given, each line starts with the clock
         colors: List[str] | None = None,
         icons: List[str] | None = None,
         with_color: bool | None = None,
@@ -137,14 +147,18 @@ class Display:
         # exists), see take_pending_echo()
         self._pending_echo: deque[tuple[Display.Kind, str]] = deque(maxlen=500)
         self.echo: Callable[[Display.Kind, str], None] = lambda kind, text: self._pending_echo.append((kind, text))
+        # User column of each line: `sys` until someone sets it (the Sidekick does: the request's user, eg `002`)
+        self.user_id: Callable[[], str] = lambda: "sys"
 
         self.restart_occurrences()
         self.prompt = _d.prompt if prompt is None else prompt
         self.mute_all = True if mute_all else False
         self.debug_output = _d.debug_output if debug_output is None else debug_output
         self.icon_output = _d.icon_output if icon_output is None else icon_output
-        self.elapsed_output = elapsed_from is not None
-        self.elapsed_from = elapsed_from if self.elapsed_output else time.perf_counter()
+        self.clock_output = started_from is not None
+        _started_from = time.perf_counter() if started_from is None else started_from
+        # Day 0 of the clock's `dd`: the day the app started, the log file's first day (a log can live for days)
+        self.started_on = (datetime.now() - timedelta(seconds=time.perf_counter() - _started_from)).date()
         self.colors = _d.colors if colors is None else colors
         self.icons = _d.icons if icons is None else icons
         self.with_color = _with_color if with_color is None else bool(with_color)
@@ -157,7 +171,7 @@ class Display:
 
     def take_pending_echo(self) -> List[tuple[Display.Kind, str]]:
         """
-        The lines printed while `echo` had not been set, in the form `echo` receives them (with their elapsed time).
+        The lines printed while `echo` had not been set, in the form `echo` receives them (with their clock time).
         Empties the buffer and stops keeping lines: `echo` becomes a no-op until the caller sets its own.
         """
         pending = list(self._pending_echo)
@@ -175,7 +189,7 @@ class Display:
         prompt: str | None = None,
         icon_output: bool | None = None,
         just_return: bool = False,
-        at: float | None = None,  # a perf_counter() moment: the line is stamped then, not now (eg the start-up's 0:00.000)
+        at: float | None = None,  # a perf_counter() moment: the line is stamped then, not now (eg the start-up's [init|0:00.000])
     ) -> str | None:
         if self.mute_all:
             return None
@@ -208,21 +222,51 @@ class Display:
 
         _prompt = self.prompt if prompt is None else str(prompt)
         start_text = "" if not _prompt else _colorfy(Display.Kind.PROMPT, _prompt)
-        elapsed = self.elapsed(at)
         self._occurrences[kind] += 1
-
-        if self.elapsed_output:
-            start_text = f"{start_text}{_colorfy(Display.Kind.ELAPSED, elapsed)} "
+        user = self.user_id() if self.clock_output or not just_return else ""
+        day, clock = self.clock(at)
+        tag, elapsed, text = self._split_tag(msg, at)
+        if self.clock_output:
+            start_text = f"{start_text}{_colorfy(Display.Kind.ELAPSED, f'{user} {day} {clock}')} "
 
         _icon_output = self.icon_output if icon_output is None else bool(icon_output)
 
         icon = self.icons[kind.value] if _icon_output else ""
+        # console: the tag as the module wrote it, with the process's elapsed time inside, eg `[check|0:01.234]: msg`
+        if elapsed:
+            console_msg = f"[{tag}|{elapsed}]: {text}"
+        elif tag:
+            console_msg = f"[{tag}]: {text}"
+        else:
+            console_msg = text
         end_color = Display.no_color if start_color == Display.no_color else Display.reset_color
-        _output = f"{start_text}{start_color}{icon}{msg}{end_color}"
+        _output = f"{start_text}{start_color}{icon}{console_msg}{end_color}"
         if not just_return:
             print(_output)
-            self.echo(kind, f"{elapsed}{icon} {msg}")
+            # log: columns user|day|time|kind|tag|elapsed|message, every line all of them (Excel: Delimited, Other `|`);
+            # the message last: a `|` in it only adds columns to its right
+            self.echo(kind, f"{user}|{day}|{clock}|{self._kind_mark(kind)}|{tag}|{elapsed}|{text}")
         return _output
+
+    def _kind_mark(self, kind: Kind) -> str:
+        """The log's kind column: the icon without its brackets (i, ▲, !, ¤, ×)"""
+        return self.icons[kind.value].strip().removeprefix("[").removesuffix("]")
+
+    def _split_tag(self, msg: str, at: float | None) -> tuple[str, str, str]:
+        """
+        Splits `[check]: msg` into (tag, process elapsed time, msg), eg ("check", "0:01.234", "msg").
+        The elapsed time only while THIS thread runs a process (set_process); then a line with no tag gets the
+        process's name. No tag and no process: ("", "", msg).
+        """
+        tag, text = "", msg
+        if found := _leading_tag.match(msg):
+            tag, text = found.group(1), msg[found.end() :]
+
+        if (process_clock := _process_clock.get()) is None:
+            return tag, "", text
+
+        name, started = process_clock
+        return tag or name, self.elapsed(started, at), text
 
     def type(self, kind: Kind, msg: str, prompt: str = "", icon_output: bool | None = None) -> None:
         self.print(kind, msg, prompt, icon_output)
@@ -255,24 +299,38 @@ class Display:
         self.icon_output = bool(value)
         return b
 
-    def set_elapsed_output(self, value: bool, elapsed_from: float | None = None) -> bool:
-        was_active = self.elapsed_output
-        self.elapsed_output = bool(value)
-        if elapsed_from is not None:
-            self.elapsed_from = elapsed_from
-        elif self.elapsed_output:
-            self.elapsed_from = time.perf_counter()
-        else:
-            self.elapsed_from = None
-
+    def set_clock_output(self, value: bool) -> bool:
+        was_active = self.clock_output
+        self.clock_output = bool(value)
         return was_active
 
-    def elapsed(self, elapsed_to: float | None = None) -> str:
-        if self.elapsed_from is None:
-            return ""
+    def set_process(self, name: str | None, started_from: float | None = None) -> ProcessClock:
+        """
+        Process clock of THIS thread (request): its lines show `[tag|m:ss.mmm]:`, the time since `started_from`
+        (default now). None ends it. Returns the previous one, to give back to restore_process() in a `finally`.
+        """
+        previous = _process_clock.get()
+        _process_clock.set(None if name is None else (name, time.perf_counter() if started_from is None else started_from))
+        return previous
 
+    def restore_process(self, previous: ProcessClock) -> None:
+        _process_clock.set(previous)
+
+    def clock(self, at: float | None = None) -> tuple[str, str]:
+        """
+        Clock: (`00d`, `hh:mm:ss.mmm`), the days since the app started (the log file's first day) and the wall-clock
+        time; `at`, a perf_counter() moment, back-dates it.
+        """
+        now = datetime.now()
+        if at is not None:
+            now -= timedelta(seconds=time.perf_counter() - at)
+
+        days = (now.date() - self.started_on).days
+        return f"{days:02}d", f"{now:%H:%M:%S}.{now.microsecond // 1000:03}"
+
+    def elapsed(self, elapsed_from: float, elapsed_to: float | None = None) -> str:
         end = time.perf_counter() if elapsed_to is None else elapsed_to
-        elapsed_seconds = end - self.elapsed_from
+        elapsed_seconds = end - elapsed_from
         minutes = int(elapsed_seconds // 60)
         seconds = elapsed_seconds % 60
         x = 0 if minutes == 0 else min(len(Display.elapsed_format) - 1, int(log10(minutes)))

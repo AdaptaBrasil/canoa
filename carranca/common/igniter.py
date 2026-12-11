@@ -108,7 +108,10 @@ def _start_fuse(app_name: str, args: Args, started_from: float) -> Tuple[Fuse | 
             args.display_icons,
             started_from,
         )
-        display.print(Display.Kind.INFO, "System started.", at=started_from)  # 0:00.000: the imports' time shows on the next line
+        # [init] process clock: the start-up's lines show [init|m:ss.mmm], until main.py's "ready for the journey"
+        display.set_process("init", started_from)
+        # [init|0:00.000]: the imports' time shows on the next line; the date: the log's lines show only `dd-hh:mm:ss.mmm`
+        display.print(Display.Kind.INFO, f"System started on {display.started_on:%d-%m-%Y}.", at=started_from)
         _fuse = Fuse(app_name, display, args)
         _fuse.display.info(f"The 'fuse' was started in {_fuse.app_mode} mode (and now we have how to print pretty).")
         s_args = f"{app_name}'s args: {{0}}"

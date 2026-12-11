@@ -481,7 +481,7 @@ def session_end():
     This actually sign out, and register on thd DB (users.)
 
     Power users can Shift+click the Logout menu item (?clear_cache=1) to
-    just flush the UI-texts cache and stay logged in (see clear_ui_texts_cache()),
+    just flush the UI-texts cache, read the data_validate version again, and stay logged in (see clear_ui_texts_cache()),
     instead of signing out. A plain click always signs out, power user or not.
     """
     if nobody_is_logged():
@@ -490,11 +490,14 @@ def session_end():
     from ..common.app_context_vars import app_user, sidekick
 
     if app_user.is_power and request.args.get("clear_cache") == "1":
-        from ..helpers.ui_db_texts_manager import clear_ui_texts_cache
+        from .. import global_dv_info
         from .access_control.signout_prompt import cache_flushed_prompt
+        from ..helpers.ui_db_texts_manager import clear_ui_texts_cache
 
         n = clear_ui_texts_cache()
-        sidekick.display.info(f"UI texts cache cleared ({n} entries) by power user {app_user.name}.")
+        # the validator's version too (eg after a validator update): read again in the background, the next page shows it
+        dv_reading = "; the data_validate version is being read again" if global_dv_info.refresh_now() else ""
+        sidekick.display.info(f"UI texts cache cleared ({n} entries) by power user {app_user.name}{dv_reading}.")
         return cache_flushed_prompt(n)
 
     if is_method_get():

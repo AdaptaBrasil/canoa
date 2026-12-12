@@ -18,7 +18,7 @@
 -- cSpell:ignore regclass appmenu mainmenu ltimos estrat gicos
 
 set search_path to canoa_dev;  -- ⚠️ canoa_dev for testing, canoa for production; same name in `expected` below
-set canoa.app_version to '6.30';  -- ⚠️ the app version of this deploy: db_updates gets it, the check after commit compares it
+set canoa.app_version to '7.00';  -- ⚠️ the app version of this deploy: db_updates gets it, the check after commit compares it
 
 begin;
 
@@ -39,7 +39,27 @@ begin
   raise notice 'Running... please wait. Success ends with a SUCCESS line. If the script stops with an ERROR, nothing was applied (rollback).';
 end $$;
 
--- (no pending sections: the last one, applied to canoa_dev and canoa at β 6.30, left the file)
+-- ============================================================================
+-- 2026-12-11 Log files grid (Ver últimos logs): a summary of the log_files folder above the grid (log_file_grid.py,
+-- an info msg, a list): {0} files, {1} kB, {2} the oldest's date; {3} the grid's rows (max LOG_FILES_SHOWN), {4} LOG_FILE_MIN_SIZE in kB;
+-- {5} the logFolderBugs item, only when the folder has HTML bug reports (empty otherwise).
+-- Idempotent: a second run rewrites the same texts.
+-- ============================================================================
+
+insert into ui_items (id_section, name, text)
+select sec.id, itm.name, itm.text
+  from ui_sections sec
+ cross join (values
+       ('logFolderInfo',
+        '<ul><li>Pasta no servidor: {0} arquivos ({1} kB no total), desde {2}.</li>'
+        || '<li>Exibindo os {3} mais recentes acima de {4} kB <small>(arquivos menores cont&ecirc;m apenas o log de inicializa&ccedil;&atilde;o)</small>.</li>'
+        || '{5}</ul>'),
+       ('logFolderBugs',
+        '<li>P&aacute;ginas HTML com erros: {0} <small>(uma por usu&aacute;rio)</small>.</li>')
+     ) as itm (name, text)
+ where sec.name_lower = 'logfilegrid'
+on conflict (id_section, name) do update set text = excluded.text
+ where ui_items.text is distinct from excluded.text;
 
 -- ============================================================================
 -- db_updates: one row per run of this script (table created by hand, 2026-11-12).
@@ -48,7 +68,7 @@ end $$;
 
 insert into db_updates (app_version, last_change, notes)
 values (current_setting('canoa.app_version'), '2026-12-11',
-        '(no pending sections)');
+        'logFileGrid.logFolderInfo: the log_files folder summary above the grid');
 
 commit;
 

@@ -71,18 +71,6 @@ def get_debug_info(app, config: DynamicConfig) -> Dict[str, Dict[str, str]]:
     _add("Static Folder", app.static_folder)
     _add("Current working dir", getcwd())
 
-    # urgente
-    # for name, value in result:
-    #     kind, v = (
-    #         (sidekick.display.Kind.SIMPLE, ": " + value)
-    #         if value
-    #         else (sidekick.display.Kind.INFO, "_" * vl)
-    #     )
-    #     sidekick.display.print(kind, f"{name.rjust(ml)}{v}", "", False)
-
-    # max_len_first = max(len(first) for first, _ in tuples)
-    # max_len_second = max(len(second) for _, second in tuples)
-
     return result
 
 

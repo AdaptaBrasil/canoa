@@ -309,6 +309,12 @@ input[type="password"]::-ms-reveal {
     margin-bottom: 0;
 }
 
+/* a list in a message (eg logFileGrid.logFolderInfo): no space below, a short indent beside the icon */
+.backend-msg-alert ul {
+    margin-bottom: 0;
+    padding-left: 1.2rem;
+}
+
 /* ============================================
  *  carranca\templates\layouts\form.html
  * ============================================ */

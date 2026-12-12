@@ -143,10 +143,12 @@ class DynamicConfig(BaseConfig):
         self.APP_DISPLAY_DEBUG_MSG = _if_debug(self.APP_DISPLAY_DEBUG_MSG)
         self.DEBUG_RENDERED_TEMPLATES = _if_debug(self.DEBUG_RENDERED_TEMPLATES)
 
-        if is_str_none_or_empty(self.SECRET_KEY):
+        if is_str_none_or_empty(self.SECRET_KEY) and self.APP_MODE == APP_MODE_DEVELOPMENT:
             """
             SECRET_KEY
-            used for securely signing the session cookie (mgd: change every version)
+            signs the session cookie and the forms' security token.
+            Only Development computes it here: the formula is public (GitHub), anyone could forge a login with it.
+            Production and Stage need CANOA_SECRET_KEY, without it the start-up stops (CONFIG_MANDATORY_KEYS).
             https://flask.palletsprojects.com/en/latest/config/#SECRET_KEY
             """
             unique = f"{APP_NAME} v{APP_VERSION}".encode()

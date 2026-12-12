@@ -142,8 +142,9 @@ variáveis de ambiente (`envvars` [_Environment Variables_](https://en.wikipedia
 Qualquer atributo da configuração base (`BaseConfig` em  `.config.py`) pode ser configurado por meio de uma envvar.
 Basta adicionar o nome do atributo antecedido com CANOA na lista (ver ```.config.get_os_env```)
 
-É possível atribuir um valor fixo para a envvar [`SECRET_KEY`](https://flask.palletsprojects.com/en/latest/config/#SECRET_KEY),
-mas se é deixado em branco, o sistema gerara um nova valor a cada variação da versão do aplicativo.
+A envvar `CANOA_SECRET_KEY` ([`SECRET_KEY`](https://flask.palletsprojects.com/en/latest/config/#SECRET_KEY)) assina o cookie de login e os formulários.
+Em produção é obrigatória: sem ela, o aplicativo não inicia. Use um valor longo e aleatório, por exemplo o gerado por `openssl rand -hex 32`,
+e nunca o guarde no git. Só no modo `Development` ela pode ficar em branco: o aplicativo calcula um valor a partir da sua versão.
 
 
 

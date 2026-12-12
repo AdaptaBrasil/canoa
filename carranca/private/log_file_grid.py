@@ -11,7 +11,8 @@ mgd 2026-12-03
 # cSpell: ignore mgmt
 
 import os
-from datetime import datetime
+from datetime import date, datetime
+from markupsafe import Markup
 
 from ..config.FormIcons import FormIcons as fi
 from .log_file_download import BUG_FILE_NAME, LOG_FILE_NAME
@@ -28,6 +29,18 @@ from ..common.app_error_assistant import ModuleErrorCode
 LOG_FILES_SHOWN = 50
 # Size: a log of 2.47 kB or less holds only the start-up lines (nothing happened), it is not shown
 LOG_FILE_MIN_SIZE = round(2.47 * 1024)
+
+
+def _started_on(e: os.DirEntry) -> date:
+    """
+    The day a log file was started, from its name (eg Canoa_2026-12-09_8cj5d7.log -> 2026-12-09).
+    Linux has no 'easy' creation date: os.stat gives the last write (st_mtime) and the last metadata change
+    (st_ctime, the creation only on Windows), and a log is written for as long as the app runs (weeks on the VM).
+    Any other file (eg an HTML bug report): its last write.
+    """
+    if LOG_FILE_NAME.match(e.name):
+        return date.fromisoformat(e.name.split("_")[1])
+    return date.fromtimestamp(e.stat().st_mtime)
 
 
 def get_log_file_grid(active_code: str = "") -> Jinja_Rendered:
@@ -54,8 +67,30 @@ def get_log_file_grid(active_code: str = "") -> Jinja_Rendered:
             return bool(is_log) and (e.stat().st_size > LOG_FILE_MIN_SIZE or e.name == sidekick.log_filename)
 
         folder = sidekick.config.LOG_FILE_PATH
-        entries = [e for e in os.scandir(folder) if _is_shown(e)]
+        all_files = [e for e in os.scandir(folder) if e.is_file()]
+        entries = [e for e in all_files if _is_shown(e)]
         entries.sort(key=lambda e: e.stat().st_mtime, reverse=True)
+
+        # folder summary above the grid, a list: every file of the folder, the grid's rule (the newest LOG_FILES_SHOWN past
+        # LOG_FILE_MIN_SIZE) and, when any, the HTML bug reports; an info msg keeps the grid visible.
+        # Numbers in pt-BR: decimal comma, the date by the locale (%x)
+        if all_files:
+            total_kb = sum(e.stat().st_size for e in all_files) / 1024
+            oldest = min(_started_on(e) for e in all_files)
+            bug_files = sum(1 for e in all_files if BUG_FILE_NAME.match(e.name))
+            # a DB text (HTML, an <li>) as a message's argument: Markup, so set_msg_info does not escape it
+            bugs_item = Markup(ui_db_texts.format("logFolderBugs", bug_files)) if bug_files > 0 else ""
+            ui_db_texts.set_msg_info(
+                "logFolderInfo",
+                (
+                    str(len(all_files)),
+                    f"{total_kb:.1f}".replace(".", ","),
+                    oldest.strftime("%x"),
+                    str(min(len(entries), LOG_FILES_SHOWN)),  # the grid's rows (entries[:LOG_FILES_SHOWN] below)
+                    f"{LOG_FILE_MIN_SIZE / 1024:.2f}".replace(".", ","),
+                    bugs_item,
+                ),
+            )
 
         task_code += 1  # 4
         rows = [

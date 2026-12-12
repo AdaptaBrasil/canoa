@@ -19,7 +19,7 @@ on a Linux VM (production runs only on Linux; Windows is for development). Built
 - **Deployment:** on the VM `screen -r` → `Ctrl+C` → `git pull` → `../rema.sh` → `Ctrl+A D`; the VM pulls `master`.
   A deploy with DB changes: commit + push, back up the production schema
   (`canoa_pre-<hash7>_v<version>_<yyyymmdd-hhmm>.dump`), run `update_canoa.sql` on `canoa`, **then** pull on the VM.
-- **Version:** `APP_VERSION` in `carranca/common/app_constants.py` (`β 6.xx`), bumped with each commit.
+- **Version:** `APP_VERSION` in `carranca/common/app_constants.py` (`7.xx`; `β 6.xx` until 2026-12-11), bumped with each commit.
 - **Git convention:** `WIP:` prefix for work-in-progress commits.
 - **Code style:** Black line-length 142 (`pyproject.toml`); Black mangles `.html.j2` — use the Better Jinja
   extension + `"formatOnSave": false` for those. Affirmative boolean names; commented-out code gets a

@@ -76,14 +76,11 @@ def public_route(page: str, **params) -> str:
     return _route(base_route_public, page, **params)
 
 
-# Cache busting: `?v=6.12` (APP_VERSION without the β, URL-safe) makes each version a new URL, so after a deploy
+# Cache busting: `?v=7.00` (APP_VERSION) makes each version a new URL, so after a deploy
 # the browser fetches the new js/css instead of keeping its cached copy (without it a full refresh was needed,
 # 2026-11-30). Within one version the browser still caches; a change to a static file is deployed with a version bump.
-_static_version = APP_VERSION.replace("β", "").strip()
-
-
 def static_route(filename: str) -> str:
-    return url_for(base_route_static, filename=filename, v=_static_version)
+    return url_for(base_route_static, filename=filename, v=APP_VERSION)
 
 
 def login_route() -> str:

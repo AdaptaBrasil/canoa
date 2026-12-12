@@ -108,20 +108,15 @@ l. DONE β 6.30 -- **Debug lines in the log file, in debug mode** (Miguel, 2026-
 
 ---
 
-## 2026-12-11 — β 6.30 the log is plain text; debug lines in the log file in debug mode; old UI sections deleted
+## 2026-12-11 — 7.00 out of β; `CANOA_SECRET_KEY` mandatory in production; folder summary on [Ver últimos logs]
 
-1. **Plain text in the log** (Miguel's design): `Display`'s kind methods (`info`, `warn`, `error`, `fatal`, `debug`,
-   `simple`, `type`) unescape HTML entities first, `print` prints as is (the low level, its docstring says so). Fixes the
-   UI texts logged with entities: `sep_mgmt_notify.py:94` (`emailException`, job m), `spd_new_edit.py:172`,
-   `validate_file.py:228`, and `ups_handler.py:132` (its `html.escape(str(e))` comes back to the real text);
-   `validate_file.py:116` drops its own `html.unescape`.
-2. **Debug mode: the log file takes the DEBUG lines** (job l, `__init__.py`: `logging.DEBUG` when `APP_DEBUGGING`);
-   production stays at `LOG_MIN_LEVEL` (INFO).
-3. **`[init]` "folder not found" is a debug line** (job j, `entry_common.py`); `_rm` counts DEBUG (already gone) as a
-   success with INFO (removed): with WARN out of the list, a missing folder would have failed the `[init]` cleanup.
-4. **DB:** the UI sections `receiveFile` and `revalidateFile` deleted with their items (guard: every key in
-   `validateProcess` first), applied on canoa_dev and canoa (2026-12-11), script in `b8a0711`; `update_canoa.sql` reset,
-   its header says to run `rollback;` after an ERROR (the transaction stays open, SQL Error 25P02).
-5. **Tested** (Miguel, 2026-12-11, canoa_dev, debug): an upload of a tampered ZIP (242): the message logged as plain
-   text, DEBUG lines in the file, the `[init]` folder lines with `¤`, the validation went on.
+1. **Version without the β** (Miguel): `APP_VERSION = "7.00"`; `static_route` uses it as is (`?v=7.00`). Old records keep `β 6.xx`.
+2. **`SECRET_KEY`** (`DynamicConfig.py`): only Development computes a default; Production and Stage take it from
+   `CANOA_SECRET_KEY`, without it the start-up stops with `Missing: [SECRET_KEY]` (the mandatory-keys check never fired
+   before: the default always filled the key). On a new server: `openssl rand -hex 32`, in `canoa_env_vars.txt`, never in git.
+   Tested: the three modes, with and without the variable.
+3. **[Ver últimos logs], a summary above the grid** (`log_file_grid.py`): the folder's files, size and oldest date (from the
+   log's name: Linux has no 'easy' creation date), the grid's rows and minimum size, the HTML bug reports when there are any.
+4. **DB:** `logFileGrid.logFolderInfo` and `logFolderBugs`, applied on canoa_dev and canoa (2026-12-11).
+5. **Tested** (Miguel, 2026-12-11, canoa_dev). **After the deploy:** one real revalidation on production (job b).
 ---

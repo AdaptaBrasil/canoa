@@ -21,7 +21,7 @@ carranca/config/BaseConfig.py|2026-12-09|9983ff44|claude-opus-5-5
 carranca/helpers/log_helper.py|2026-12-09|0e3ad109|claude-opus-5-5
 carranca/helpers/jinja_helper.py|2026-11-12|896464c4|claude-fable-5-1
 carranca/common/abort_handler.py|2026-11-12|66ad7735|claude-fable-5-1
-carranca/common/app_constants.py|2026-12-11|7777594b|claude-opus-5-5
+carranca/common/app_constants.py|2026-12-11|409a36c6|claude-opus-5-5
 carranca/private/spd_download.py|2026-11-12|50862907|claude-fable-5-1
 carranca/private/sep_ids_download.py|2026-11-12|28144feb|claude-fable-5-1
 carranca/private/received_files/download_record.py|2026-11-12|9f2bb774|claude-fable-5-1
@@ -65,14 +65,14 @@ carranca/private/scm_data.py|2026-07-24|cd0feb1f
 carranca/private/scm_export_db.py|2026-12-04|0cb1befc|claude-opus-5-5
 carranca/templates/private/spd_grid.html.j2|2026-12-01|b45765bd|claude-opus-5-5
 carranca/templates/private/scm_export_ui_display.html.j2|2026-08-14|4fee89e2
-carranca/helpers/route_helper.py|2026-12-09|bb07c1a4|claude-opus-5-5
+carranca/helpers/route_helper.py|2026-12-11|0f8b1f6d|claude-opus-5-5
 carranca/common/ups_handler.py|2026-12-03|34118fd6|claude-opus-5-5
 carranca/helpers/js_consts_helper.py|2026-07-20|7bafe949
 carranca/static/js/canoa_ag_grid.js|2026-12-03|7a0c54e4|claude-opus-5-5
 carranca/tools/canoa_ag_grid_test.js|2026-12-03|7ac231b3|claude-opus-5-5
 carranca/templates/layouts/grid.html.j2|2026-12-02|1cca8119|claude-opus-5-5
 carranca/static/js/sep_log_grid.js|2026-11-30|230cde99|claude-opus-5-5
-carranca/public/debug_info.py|2026-12-09|2f2ea11d|claude-opus-5-5
+carranca/public/debug_info.py|2026-12-11|a7468c56|claude-opus-5-5
 carranca/config/ValidateProcessConfig.py|2026-12-09|36675646|claude-opus-5-5
 carranca/helpers/file_helper.py|2026-12-04|ea542301|claude-opus-5-5
 carranca/helpers/uiact_helper.py|2026-12-01|2df302e5|claude-opus-5-5
@@ -103,7 +103,7 @@ carranca/common/app_error_assistant.py|2026-12-03|fb732d4b|claude-opus-5-5
 carranca/config/FormIcons.py|2026-12-03|5322760c|claude-opus-5-5
 carranca/private/AppUser.py|2026-12-03|c28eccc7|claude-opus-5-5
 carranca/private/log_file_download.py|2026-12-04|050ca805|claude-opus-5-5
-carranca/private/log_file_grid.py|2026-12-04|b7943e86|claude-opus-5-5
+carranca/private/log_file_grid.py|2026-12-11|5bccdf8d|claude-opus-5-5
 carranca/static/js/log_file_grid.js|2026-12-03|513c95a1|claude-opus-5-5
 carranca/templates/private/log_file_grid.html.j2|2026-12-03|4946695c|claude-opus-5-5
 carranca/helpers/dwnLd_goo_helper.py|2026-12-04|997341e6|claude-opus-5-5
@@ -120,3 +120,4 @@ carranca/tools/check_claude_seals.py|2026-12-09|0377f6d6|claude-opus-5-5
 carranca/private/validate_process/process.py|2026-12-10|e0c419e3|claude-opus-5-5
 carranca/private/validate_process/unzip.py|2026-12-10|6a34bd70|claude-opus-5-5
 carranca/private/validate_process/entry_common.py|2026-12-11|0cbb1457|claude-opus-5-5
+carranca/config/DynamicConfig.py|2026-12-11|127071cf|claude-opus-5-5

@@ -1,8 +1,8 @@
 -- update_canoa.sql
 -- Pending DB changes, to apply first on canoa_dev, then on canoa (production).
 -- Only PENDING sections live here: after a deploy has applied them to both schemas, they leave the
--- file (git history keeps them; the last full versions are 0cda2dd (β 6.18), 9fe2a71 (β 6.19), 3506620 (β 6.29), b8a0711 (β 6.30)
--- and 2e94342 (7.00)).
+-- file (git history keeps them; the last full versions are 0cda2dd (β 6.18), 9fe2a71 (β 6.19), 3506620 (β 6.29), b8a0711 (β 6.30),
+-- 2e94342 and efce828 (7.00)).
 --
 -- Schema-independent: no `canoa.` prefixes. Set the target schema below, in the
 -- `set search_path` line and in the guard's `expected`; a mismatch stops the script.
@@ -40,26 +40,7 @@ begin
   raise notice 'Running... please wait. Success ends with a SUCCESS line. If the script stops with an ERROR, nothing was applied (rollback).';
 end $$;
 
--- ============================================================================
--- 2026-12-11 Shift+Sair: one message, a list (signout_prompt.py, cache_flushed_prompt): the UI texts cache and data_validate's version.
--- cacheFlushed: {0} the cache's texts, {1} one of the dvVersion* texts (the code before this change shows it unformatted).
--- dvVersionChanged: {0} the previous version, {1} the current one; dvVersionSame: {0} the current one;
--- dvVersionNotRead: {0} APP_REFRESH_DV_INFO_MIN (the retry comes with the first page that shows the version after it).
--- Idempotent: a second run rewrites the same texts.
--- ============================================================================
-
-insert into ui_items (id_section, name, text)
-select sec.id, itm.name, itm.text
-  from ui_sections sec
- cross join (values
-       ('cacheFlushed',     '<ul><li>O cache interno com {0} textos da IU foi limpo.</li><li>{1}</li></ul>'),
-       ('dvVersionChanged', 'Vers&atilde;o do data_validate atualizada: {0} &rarr; {1}.'),
-       ('dvVersionSame',    'Vers&atilde;o do data_validate sem mudan&ccedil;a: {0}.'),
-       ('dvVersionNotRead', 'N&atilde;o foi poss&iacute;vel confirmar a vers&atilde;o do data_validate, veja o log. Outra tentativa autom&aacute;tica ocorrer&aacute; ap&oacute;s {0} min.')
-     ) as itm (name, text)
- where sec.name_lower = 'useruilogout'
-on conflict (id_section, name) do update set text = excluded.text
- where ui_items.text is distinct from excluded.text;
+-- (no pending sections: the last one, applied to canoa_dev and canoa at 7.00, left the file)
 
 -- ============================================================================
 -- db_updates: one row per run of this script (table created by hand, 2026-11-12).
@@ -68,7 +49,7 @@ on conflict (id_section, name) do update set text = excluded.text
 
 insert into db_updates (app_version, last_change, notes)
 values (current_setting('canoa.app_version'), '2026-12-11',
-        'userUiLogout: the data_validate version on Shift+Sair');
+        '(no pending sections)');
 
 commit;
 

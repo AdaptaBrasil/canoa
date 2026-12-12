@@ -495,10 +495,12 @@ def session_end():
         from ..helpers.ui_db_texts_manager import clear_ui_texts_cache
 
         n = clear_ui_texts_cache()
-        # the validator's version too (eg after a validator update): read again in the background, the next page shows it
-        dv_reading = "; the data_validate version is being read again" if global_dv_info.refresh_now() else ""
-        sidekick.display.info(f"UI texts cache cleared ({n} entries) by power user {app_user.name}{dv_reading}.")
-        return cache_flushed_prompt(n)
+        sidekick.display.info(f"UI texts cache cleared ({n} entries) by power user {app_user.name}.")
+        # the validator's version too (eg after a validator update): read again, the lookup logs the version it finds
+        dv_previous, dv_current = global_dv_info.read_again()
+        if dv_current and dv_current != dv_previous:
+            sidekick.display.info(f"data_validate version changed from {dv_previous} to {dv_current}.")
+        return cache_flushed_prompt(n, dv_previous, dv_current)
 
     if is_method_get():
         return redirect_to(login_route())

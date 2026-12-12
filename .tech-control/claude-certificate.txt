@@ -28,7 +28,7 @@ carranca/private/received_files/download_record.py|2026-11-12|9f2bb774|claude-fa
 carranca/main.py|2026-12-10|208991a2|claude-opus-5-5
 carranca/private/spd_analysis.py|2026-11-11|e69bac8e|claude-sonnet-5-5
 carranca/static/js/sep_validate.js|2026-12-02|e31add4f|claude-opus-5-5
-carranca/helpers/dv_version_helper.py|2026-12-10|53c55255|claude-opus-5-5
+carranca/helpers/dv_version_helper.py|2026-12-11|11e621b0|claude-opus-5-5
 carranca/public/display_html.py|2026-11-10|66f0e559|claude-sonnet-5-5
 carranca/common/igniter.py|2026-12-10|0fd882bd|claude-opus-5-5
 carranca/common/Args.py|2026-11-09|2e25cdc1|claude-sonnet-5-5
@@ -76,7 +76,7 @@ carranca/public/debug_info.py|2026-12-11|a7468c56|claude-opus-5-5
 carranca/config/ValidateProcessConfig.py|2026-12-09|36675646|claude-opus-5-5
 carranca/helpers/file_helper.py|2026-12-04|ea542301|claude-opus-5-5
 carranca/helpers/uiact_helper.py|2026-12-01|2df302e5|claude-opus-5-5
-carranca/private/routes.py|2026-12-10|ab6e32af|claude-opus-5-5
+carranca/private/routes.py|2026-12-11|3a144803|claude-opus-5-5
 carranca/static/js/received_files_mgmt.js|2026-12-01|286050bb|claude-opus-5-5
 carranca/static/js/scm_export_ui_display.js|2026-12-01|58583af6|claude-opus-5-5
 carranca/static/js/scm_grid.js|2026-12-01|ed836349|claude-opus-5-5
@@ -121,3 +121,4 @@ carranca/private/validate_process/process.py|2026-12-10|e0c419e3|claude-opus-5-5
 carranca/private/validate_process/unzip.py|2026-12-10|6a34bd70|claude-opus-5-5
 carranca/private/validate_process/entry_common.py|2026-12-11|0cbb1457|claude-opus-5-5
 carranca/config/DynamicConfig.py|2026-12-11|127071cf|claude-opus-5-5
+carranca/private/access_control/signout_prompt.py|2026-12-11|21430131|claude-opus-5-5

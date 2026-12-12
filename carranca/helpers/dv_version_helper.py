@@ -37,6 +37,7 @@ DV_COMMAND = "canoa-data-validate"  # console script of the pip package, see run
 FLAG_VERSION = "--version"
 VERSION_PATTERN = re.compile(r"\bversion\s+(\S+)\s+initialized", re.IGNORECASE)  # "...version 0.7.65b732 initialized."
 TIMEOUT_SECONDS = 60
+READ_AGAIN_WAIT_SECONDS = 5  # max wait of a page for `DVInfo.read_again` (the read takes ~2 s on the VM)
 
 
 class DVInfo:
@@ -59,6 +60,8 @@ class DVInfo:
         self._reading = False
         self._attempted: datetime | None = None  # end of the last lookup, successful or not
         self._lock = threading.Lock()
+        self._idle = threading.Event()  # set while no lookup runs, `read_again` waits for it
+        self._idle.set()
         self._refresh: Callable[[], None] | None = None  # starts a lookup, see bind_refresh
         self._refresh_min = 0
 
@@ -71,12 +74,17 @@ class DVInfo:
         if self.is_stale(self._refresh_min):
             self._start_refresh()
 
-    def refresh_now(self) -> bool:
+    def read_again(self, max_seconds: float = READ_AGAIN_WAIT_SECONDS) -> tuple[str, str]:
         """
-        Read again now, whatever the age of the last lookup (eg the power user's Shift+Sair): the next read of
-        `.version` gets the new one. False if a lookup is already running.
+        Read again now, whatever the age of the last lookup (eg the power user's Shift+Sair), and wait for the result.
+        Returns (previous version, current version); the current is "" when it was not read within `max_seconds`
+        (a slow lookup goes on in the background).
         """
-        return self._start_refresh()
+        previous = self._state
+        self._start_refresh()  # when a lookup is already running, its result is the one waited for
+        self._idle.wait(max_seconds)
+        current = self._state  # `set` replaces the tuple, even when the version is the same one
+        return previous[0], ("" if current is previous else current[0])
 
     def _start_refresh(self) -> bool:
         if self._refresh is None or not self.begin_reading():
@@ -98,12 +106,14 @@ class DVInfo:
             if self._reading:
                 return False
             self._reading = True
+            self._idle.clear()
             return True
 
     def end_reading(self) -> None:
         with self._lock:
             self._attempted = datetime.now()
             self._reading = False
+            self._idle.set()
 
     def is_stale(self, max_minutes: int) -> bool:
         """True if a new lookup is due: none running, and the last attempt is older than `max_minutes` (0 = never)."""

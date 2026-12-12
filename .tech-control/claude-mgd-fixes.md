@@ -118,5 +118,8 @@ l. DONE β 6.30 -- **Debug lines in the log file, in debug mode** (Miguel, 2026-
 3. **[Ver últimos logs], a summary above the grid** (`log_file_grid.py`): the folder's files, size and oldest date (from the
    log's name: Linux has no 'easy' creation date), the grid's rows and minimum size, the HTML bug reports when there are any.
 4. **DB:** `logFileGrid.logFolderInfo` and `logFolderBugs`, applied on canoa_dev and canoa (2026-12-11).
-5. **Tested** (Miguel, 2026-12-11, canoa_dev). **After the deploy:** one real revalidation on production (job b).
+5. **Shift+Sair shows data_validate's version** (Miguel's design: keep the current one, read again, compare):
+   `DVInfo.read_again` (was `refresh_now`) waits up to 5 s for the lookup; the dialog is one message, a list: the cache and the
+   version (changed, same, or not read: yellow). DB: `userUiLogout.cacheFlushed` (now a `<ul>`) and three `dvVersion*` texts.
+6. **Tested** (Miguel, 2026-12-11, canoa_dev). **After the deploy:** one real revalidation on production (job b).
 ---

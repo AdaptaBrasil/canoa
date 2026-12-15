@@ -18,6 +18,7 @@ A menu (see main_menu.json.j2):
     key, id        the menu's name and its toggle's html id
     text           the toggle's text
     show           all | power | user (= not power)
+    if             optional, j_user's attributes that must match, eg {"temp": false}
     items_if       optional, the template variable that gates the menu's items (eg nav_sub_menu)
     toggle_class   optional, extra class of the toggle (eg {{sep_menu_class}})
     active_also    optional, routes of pages that belong to the menu without an item (eg the SEP log)
@@ -157,7 +158,7 @@ def _menu_html(menu: Dict[str, Any]) -> List[str]:
 
     # the items, consecutive ones with the same condition share one {% if %};
     # an item condition that is the menu's own is already true inside the menu, it is left out
-    menu_condition = _show_condition(menu.get("show", "all"))
+    menu_condition = _item_condition(menu)  # `show` and `if`, as an item's
     items: List[str] = []
     group: List[str] = []
     group_condition = None

@@ -6,26 +6,29 @@ Equipe da Canoa -- 2024
 mgd
 """
 
-# cSpell:ignore sqlalchemy wtforms
-
-from flask import request
+# cSpell:ignore sqlalchemy wtforms Setorista
 
 from ..wtforms import RegisterForm
-from ...models.public.user import User
 from ...config.FormIcons import FormIcons as fi
+from ...private.RolesAbbr import RolesAbbr
 from ...helpers.pw_helper import internal_logout, is_anyone_logged
 from ...helpers.py_helper import generate_random, is_str_none_or_empty
-from ...helpers.email_helper import RecipientsDic, RecipientsList, send_email
-from ...helpers.js_consts_helper import js_form_sec_check
+from ...models.public.user import User
+from ...models.public.role import Role
 from ...common.ups_handler import get_ups_jHtml
 from ...helpers.jinja_helper import process_template
-from ...common.app_context_vars import sidekick
-from ...common.app_error_assistant import ModuleErrorCode
+from ...helpers.email_helper import RecipientsDic, RecipientsList, send_email
 from ...helpers.route_helper import (
     get_account_response_data,
     get_form_input_value,
     init_response_vars,
 )
+from ...common.app_context_vars import sidekick
+from ...helpers.js_consts_helper import js_form_sec_check
+from ...common.app_error_assistant import ModuleErrorCode
+
+# a new user's role: Setorista, without sectors, until an administrator assigns one (GitHub #103)
+NEW_USER_ROLE = RolesAbbr.Setorista
 
 
 def register():
@@ -59,20 +62,32 @@ def register():
         else:
             email_sent = False
             task_code += 1  # 4
-            new_user_rec = User(**request.form)
+            if len(role_rows := Role.get_rows(["id"], Role.abbr == NEW_USER_ROLE.value)) != 1:
+                raise Exception(f"The new user's role [{NEW_USER_ROLE.value}] was not found in the table roles.")
+            # new_user_rec = User(**request.form)
+            # only the form's fields, cleaned as login reads them: `request.form` also carries any field
+            #   a crafted request adds (eg id_role, debug), and User.__init__ sets them all (2026-12-15)
+            new_user_rec = User(
+                username=user_name,
+                email=get_form_input_value("email"),
+                password=get_form_input_value("password"),
+            )
+            new_user_rec.id_role = role_rows[0].id
             task_code += 1  # 5
             # Refs GH #1: welcome e-mail with a token for email confirmation.
             token = generate_random(sidekick.config.EMAIL_VERIFY_TOKEN_DIGIT_COUNT)
             task_code += 1  # 6
             new_user_rec.verify_email_token = str(token)
             task_code += 1  # 7
-            User.set_row(new_user_rec)
+            # fresh: read again inside the session, so the e-mail below can still read the record's fields;
+            #   after the commit they expire, and the session is closed (2026-12-15, code 128)
+            User.set_row(new_user_rec, return_fresh_row=True)
             ui_db_texts.set_msg_success("welcome")
             ui_db_texts.set_value("display_footer", "False")
-            task_code += 1  # 8
 
             # same mechanism as password_recovery.py: subject/content/text live in the
             # already-loaded "register" ui_items section, DB-driven like every other UI text.
+            task_code += 1  # 8
             try:
                 recipients = RecipientsDic(RecipientsList(new_user_rec.email, user_name))
                 email_vars = {
@@ -88,6 +103,8 @@ def register():
             if email_sent:
                 ui_db_texts.set_msg_success("welcome_and_verify" if email_sent else "welcome")
             else:
+                # the last code of this module (120..129): the e-mail's own try catches and logs its failures
+                task_code += 1  # 9
                 ui_db_texts.set_msg_success("welcome")
                 new_user_rec.verify_email_token = None
                 User.set_row(new_user_rec)

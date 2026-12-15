@@ -13,10 +13,9 @@
 │   ├── README.md
 │   │
 │   ├── carranca/              # Flask/Jinja application code
+│   │   └── spatial_data/      # Admin uploaded Spatial Data Files
 │   │
 │   ├── exported_data/         # Working folder for exporting schemas
-│   │
-│   ├── spatial_files/         # Admin uploaded Spatial Data Files
 │   │
 │   └── user_files/            # User-uploaded files
 │
@@ -25,7 +24,7 @@
 ├── data_validate/             # External validation app
 │   # Source: https://github.com/AdaptaBrasil/data_validate
 │
-├── local-storage/             # Api Keys & tokens
+├── local_storage/             # Api Keys & tokens
 │
 │
 └── data_tunnel/               # Temporary folder for shared files

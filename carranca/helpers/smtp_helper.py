@@ -5,6 +5,7 @@ Requires a Flask application context and the 'mail' extension initialized.
 
 # cSpell:ignore SMTP
 
+import html
 from os import path
 from typing import Optional
 
@@ -107,6 +108,11 @@ def _send_email(
             email_text = email_text.format(**available)
             email_content = email_content.format(**available)
             email_subject = email_subject.format(**available)
+
+        # the plain text parts show an HTML entity as is (eg `&agrave;` in the subject): the UI texts use them;
+        #   the HTML content renders them, so it stays as it is (2026-12-15)
+        email_subject = html.unescape(email_subject)
+        email_text = html.unescape(email_text)
 
         task_code += 1
         sender = RecipientsList(sidekick.config.EMAIL_ORIGINATOR, APP_NAME).parse("")

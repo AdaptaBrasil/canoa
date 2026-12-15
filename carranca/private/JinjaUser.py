@@ -31,6 +31,7 @@ class JinjaUser:
             self.role = app_user.role_name
             self.debug = app_user.is_support or app_user.debug
             self.power = app_user.is_power
+            self.temp = app_user.is_temp
             self.email_verified = app_user.email_verified
         else:
             sidekick.display.debug(f"{self.__class__.__name__} was reset.")
@@ -39,6 +40,7 @@ class JinjaUser:
             self.role = ""
             self.debug = False
             self.power = False
+            self.temp = False
             self.email_verified = False
 
     def __repr__(self):

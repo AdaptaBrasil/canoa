@@ -27,6 +27,7 @@ class RolesAbbr(Enum):
     Admin = "ADM"
     Setorista = "SEP"
     Support = "SPT"
+    Temporary = "TMP"  # the lowest: a new user without a role from the code (DB default, users__on_ins_upd) (2026-12-15)
 
 
 # eof

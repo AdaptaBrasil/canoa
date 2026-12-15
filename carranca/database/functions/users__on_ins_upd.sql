@@ -14,17 +14,25 @@ begin
 	-- -----------------------------------------------------------------------------------------
 	-- /!\ Keep a copy of this file updated in carranca\database\functions\users__on_ins_upd.sql
     -- ------------------------------------------------------------------------------------------
-    -- mgd version 2026.08.19
+    -- mgd version 2026.12.15
 
 	-- mgd 2024-04-18
 	-- keep email lowercase
 	new.email := lower(new.email);
 
-	-- if in insert, check disabled and bye
+	-- if in insert: the role, check disabled and bye
 	if (TG_OP = 'INSERT') then
 		new.registered_at := now();
+		if new.id_role is null then  -- 2026-12-15 the code gave no role: the lowest one (the code decides, the DB guarantees)
+			new.id_role := (select id from roles where abbr = 'TMP');
+		end if;
 		if new.disabled then
 			new.disabled_at := now();
+		end if;
+		-- 2026-12-15 registered with a verify token (register.py): its e-mail goes out now, stamp it in the same
+		-- insert; without the date the e-mail hub took the token as expired and offered to send a new one
+		if trim(coalesce(new.verify_email_token, '')) ~ '^[0-9]{6}$' then
+			new.verify_email_sent_at := now();
 		end if;
 		return new;
 	-- DELETE or TRUNCATE just go

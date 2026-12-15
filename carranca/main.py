@@ -49,7 +49,7 @@ print(f"{'-' * len(the_aperture_msg)}\n{the_aperture_msg}")
 
 # Flask app
 from carranca import create_app, started, global_dv_info  # see __init__.py
-from .helpers.py_helper import is_str_none_or_empty
+from .helpers.py_helper import get_os_user, is_str_none_or_empty
 from .config.ValidateProcessConfig import ValidateProcessConfig
 
 app, sidekick = create_app()
@@ -123,7 +123,11 @@ if __name__ == "__main__":
     app.run(debug=app_debug)
 else:
     reloader = "on" if is_running_from_reloader() else "off"
-    sidekick.display.info(f"Started by `flask run` (debug={app_debug}, reloader={reloader}).")
+    os_user, sudo_by = get_os_user()
+    started_as = f"'{os_user}'" + (f" (sudo by '{sudo_by}')" if sudo_by else "")
+    # root is a warning: the folders it creates can't be cleaned later by the usual account
+    user_kind = _k.WARN if os_user == "root" else _k.INFO
+    sidekick.display.print(user_kind, f"Started by `flask run` as user {started_as} (debug={app_debug}, reloader={reloader}).")
     sidekick.display.info(
         "Configured by environment variables: `rema.sh` + `canoa_env_vars.txt` on the server, `.vscode/launch.json` in VS Code."
     )

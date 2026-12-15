@@ -60,8 +60,8 @@ def password_recovery():
                 if start_time is None:
                     return check_state  # token exists but no timestamp — treat as in-progress
 
-                # 1 day expiration time for the token, but it can be configured in the future
-                expiration_time = start_time + timedelta(days=1)
+                # the same limit as the e-mail's and the reset's (was 1 day, 2026-12-15)
+                expiration_time = start_time + timedelta(hours=expires_in_hours)
                 return expiration_time > sidekick.now()
 
             code = 0

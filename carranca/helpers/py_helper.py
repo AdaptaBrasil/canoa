@@ -7,14 +7,15 @@ mgd 2025-02-04
 
 """
 
-# cSpell:ignore latin CCITT
+# cSpell:ignore latin CCITT geteuid LOGNAME
 
 import re
 import json
 import random
 import base64
 import string
-import os, time, platform
+import getpass
+import os, sys, time, platform
 
 from sys import argv
 from datetime import datetime, timedelta
@@ -58,6 +59,23 @@ def get_envvar(name: str, default: Optional[str] = "") -> str | None:
     return default if is_str_none_or_empty(value) else value
 
 
+def get_os_user() -> Tuple[str, str]:
+    """
+    The OS account running this process and, on Linux, the login that called `sudo` ("" if none),
+    eg ("miguel", "") or ("root", "miguel").
+    """
+    try:
+        if sys.platform == "win32":
+            return getpass.getuser(), ""
+
+        import pwd  # not available on Windows
+
+        # the process's real account: getpass trusts LOGNAME & USER, which keep the old login after a plain `su`
+        return pwd.getpwuid(os.geteuid()).pw_name, os.getenv("SUDO_USER", "")
+    except Exception:
+        return "?", ""  # only a log detail: it never stops the start-up
+
+
 def now() -> datetime:
     # current date time
     return datetime.now()
@@ -68,13 +86,15 @@ def datetime_for_ui(when: datetime | None) -> str:
     return "?" if when is None else when.strftime("%d/%m/%Y às %H:%M")
 
 
-def add_hours(hours: int, to: datetime = datetime.now()) -> datetime:
-    added = to + timedelta(hours=hours)
+# `None` = now, taken at each call: a `datetime.now()` default is evaluated once, at import (Canoa's start) (2026-12-15)
+def add_hours(hours: int, to: datetime | None = None) -> datetime:
+    added = (datetime.now() if to is None else to) + timedelta(hours=hours)
     return added
 
 
-def elapsed_hours(when: datetime, since: datetime = datetime.now()) -> float:
-    delta = since - when
+def elapsed_hours(when: datetime, since: datetime | None = None) -> float:
+    """Hours from `when` to `since` (now, if None)"""
+    delta = (datetime.now() if since is None else since) - when
     hours = delta.total_seconds() / 3600
     return hours
 

@@ -14,7 +14,7 @@ mgd 2026.04.09—30, 2026.07.01—20
 # cspell: words hace ilike
 
 from typing import TypeAlias, Type, List, TypeVar, overload, Optional, cast
-from sqlalchemy import Integer, ColumnExpressionArgument, event, select
+from sqlalchemy import Integer, ColumnExpressionArgument, event, false, select
 from dataclasses import is_dataclass
 from sqlalchemy.orm import DeclarativeBase, Session, Mapped, mapped_column
 from sqlalchemy.sql.elements import ColumnElement
@@ -213,9 +213,11 @@ class CanoaBase(DeclarativeBase):
             elif not isinstance(where_or_id, int):  # Then is a DBFilter
                 where = cast(DBFilter, where_or_id)
                 stmt = stmt.where(where)
-            elif (id := int(where_or_id)) > 0:  # else if int (can be a false code (see Model.to_id(code))) or Zero (no rows)
-                pk = id if id > 0 else 0
-                stmt = stmt.where(cls.id == pk)
+            elif (id := int(where_or_id)) > 0:
+                stmt = stmt.where(cls.id == id)
+            elif id < 0:  # an invalid code (Model.to_id gives -1): no rows, never the whole table (2026-12-15)
+                stmt = stmt.where(false())
+            # else 0: no filter, all rows
 
             # Apply ORDER by
             if order_column is not None:

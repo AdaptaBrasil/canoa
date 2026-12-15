@@ -105,7 +105,108 @@ l. DONE β 6.30 -- **Debug lines in the log file, in debug mode** (Miguel, 2026-
    counts the DEBUG lines (eg `[¤] 11`), but the log file has none: `Sidekick._echo` sends them as `logger.debug`
    and the file takes INFO and up (`LOG_MIN_LEVEL = logging.INFO`, BaseConfig.py; `do_log_file`, `__init__.py`:404).
    Fix: pass `logging.DEBUG` to `do_log_file` when the app runs in debug mode; production stays INFO.
+m. **7.01, small adjustments** (Miguel, 2026-12-14): gathered uncommitted, then ONE commit and all the tests at once.
+   - DONE 7.01: the log's start-up line shows who started Canoa, "Started by `flask run` as user 'miguel'", a warning
+     when it is `root` (`get_os_user` in `py_helper.py`, `main.py`).
+   - DONE 7.01: `docs/file_structure.md` had two wrong names: `local-storage` -> `local_storage`, and `spatial_files` (repo
+     root) -> `carranca/spatial_data`.
+   - To do, with the 7.01 deploy: **a Linux user `canoa` runs Canoa** (Miguel, 2026-12-14), no password, no `sudo`, group
+     `devs`; Miguel and Mauro keep their logins (`git pull`) and start it with `sudo -iu canoa`, then screen + `../rema.sh`.
+     1. Write access: `data_tunnel`, `user_files`, `exported_data`, `carranca/log_files`, `carranca/spatial_data`, the SEP icons.
+     2. Read access: the code, both `.venv`, `canoa_env_vars.txt`, `local_storage`.
+     3. Stop Canoa, start it as `canoa`; test an upload, a revalidation and an export.
+     4. **Another user asks for a confirmation** (Miguel): `rema.sh` says that the user is not `canoa` and waits for a
+        yes, Enter = no. In `rema.sh`, not in Python: only where there is a terminal (a system service has none, it
+        would wait forever), and VS Code is not affected. Without a terminal: warn and go on.
+     5. **Canoa already running** (Miguel): `rema.sh` checks its port first (`ss -ltn`, `FLASK_RUN_PORT`) and, if it is in
+        use, says so and stops, before the question of 4. Today the second Canoa goes through the whole start-up, logs
+        "ready for the journey" and only then ends with "Port 5001 is in use".
+     Docs to update: `run-canoa.md`, `screen-guide.md`, `file_structure.md`, the deploy steps in CLAUDE.md.
+     Later: job n.
+   - **Tests, together:**
+     1. Start Canoa in VS Code: the line shows the Windows login. On the VM, after the deploy: `'miguel'`.
+     2. VM: upload a ZIP by Google Drive link. The key's folder was named `local-storage` there, Canoa reads
+        `local_storage`: renamed 2026-12-14, access only for its owner and `devs`.
+     3. VM: user 010 validates again. Code 218 on 2026-12-14: `data_tunnel/0021a/report`, left there since 2025-10-17,
+        had lost its `x`; fixed with `setfacl` on `data_tunnel` (group `devs`, also the default for new folders).
+o. DONE 7.01 (later: #103, Setorista or Temporary) -- **New users cannot register + a security hole in `/register`** (found in the code 2026-12-14, while looking at Mauro's report, which turned out to be job p; FIRST, before m and n):
+   - **SECURITY, urgent:** `register.py` does `User(**request.form)`, and `User.__init__` sets every field it gets: a
+     request with an extra `id_role` (or `debug`, ...) registers a user with the role of its choice, even ADM. In
+     production now (seen in the code, not tested). Fix: take only username, email and password from the form.
+     Keep it out of public places (GitHub issues) until it is fixed.
+   - **The error** (from the code and the DDL of 2026-07, still to confirm with Mauro's message): nobody sets
+     `users.id_role`, `NOT NULL` without a default -> the insert fails, code 127.
+   - **The new user's role: SEP** (Setorista) without any sector; never SPT, a power role (`AppUser.is_power`).
+     A default in the DB alone is not enough: SQLAlchemy sends `id_role = NULL` explicitly, because the model does not
+     know about the default. It takes the role set in the code, a `server_default` in `user.py`, or the trigger.
+   - Later (proposed to Mauro, waiting): a role TMP, read-only (or a message + logout), and an administrator accepts the
+     user (TMP -> the definitive role) or deletes it. `RolesAbbr.py` must know TMP before the DB has it.
+p. DONE 7.01 -- **Password recovery: every link "expired"** (Beth, via Mauro, 2026-12-14; URGENT, with o): two bugs, tested in Python.
+   1. `password_reset.py:27` `elapsed_hours(datetime.now(), time_stamp)`: the dates in the wrong order; a 3-minute
+      link is -0.05 h and `0 <= hours <= 5` refuses it. Since a2dfadd (2026-04-11); before 04-02 it counted days and worked.
+      The check runs only on the POST (the new password sent), so opening the link always looks fine.
+   2. `py_helper.py:94` `elapsed_hours(when, since=datetime.now())`: the default is evaluated ONCE, at import (Canoa's
+      start), so `password_recovery.__has_active_token` sees every token as active: a second request sends no e-mail.
+      `add_hours` (line 89) has the same default.
+   3. Three limits: the e-mail says 8 h (`EMAIL_RECOVER_TOKEN_EXPIRES_HOURS`), the reset accepts 5, a new request
+      waits up to 24 (`timedelta(days=1)` in `__user_is_in_recovery_process`). One limit, from the config.
+   - **Test** on canoa_dev before the fix (it should fail): request a link, open it, send a new password.
+   - **Beth, after the deploy:** `update canoa.users set recover_email_token = null where email = '<hers>';` (the
+     trigger clears the date too), then she requests a new link. Mauro set her `email_verified_at` by hand: harmless.
+   - Until the deploy, a stopgap: `recover_email_token_at = now() + interval '5 hours'` makes her current link work
+     for 5 h (the reversed calculation); never more than 5.
+n. **Canoa as a system service** (noted 2026-12-14; after job m, it needs the user `canoa`): systemd starts it with the VM and
+   again after a crash, as `canoa`, without `screen`; stop/start/restart with `systemctl`, the console with `journalctl`.
+   The unit must run `rema.sh` from `canoa/carranca` (its paths are relative). Deploy: `git pull` + restart the service.
+q. **Junk folder hint** (Miguel, 2026-12-15; 7.02): Outlook put Canoa's e-mail (a gmail.com sender, Gmail's SMTP) in the
+   junk folder. One sentence, eg "Se n&atilde;o encontrar o e-mail, verifique a pasta de spam/lixo eletr&ocirc;nico.", in the
+   three "e-mail sent" messages: registration (the code), password recovery (the link), the e-mail check. One per section.
+r. **Local e-mail links** (noted 2026-12-15): `.vscode/launch.json` sets `CANOA_SERVER_EXTERNAL_HOST` to production, so a
+   reset link sent by a local Canoa (`canoa_dev`) opens production, where its token does not exist. Proposal: in the
+   "Canoa" configuration `CANOA_SERVER_EXTERNAL_SCHEME` http, `_HOST` 127.0.0.1, `_PORT` :5000; check `_check_external_host`'s
+   warning in Development. The file is shared (Mauro gets it too).
 
+---
+
+## 2026-12-15 — 7.01: the first production bugs (register, password recovery), who started Canoa
+
+1. **`/register`, security** (`register.py`): the new user is built from username, e-mail and password only; `User(**request.form)`
+   took any field a crafted request added (eg `id_role`, `debug`). The three are cleaned as login reads them, so a password
+   with spaces at its ends (saved raw, trimmed at login) no longer locks its user out.
+2. **`/register`, the role**: `NEW_USER_ROLE = RolesAbbr.Setorista`, looked up by its abbr; without a role the insert failed
+   (`id_role NOT NULL`, no default). Setorista or a new Temporary role: GitHub #103 (Mauro).
+   **And the welcome e-mail** (code 128, an old bug hidden behind the missing role): after `set_row` the record's fields
+   expire and its session is closed, so reading `new_user_rec.email` failed (the user saved, no e-mail);
+   `set_row(..., return_fresh_row=True)` reads it again inside the session.
+   **The terms checkbox** (`register.html.j2`) did not stop the registration: it is in the footer, outside the `<form>`,
+   so the browser ignored its `required`; `form="{{ frm_data_entry_form_id }}"` ties it to the form.
+   **The e-mail token after login** offered to send a new token: the trigger `users__on_ins_upd` stamped
+   `verify_email_sent_at` only on UPDATE, so the token saved by the register's INSERT had no date and the hub
+   took it as expired; now an INSERT with a 6-digit token stamps it too (update_canoa.sql, 7.01).
+   **The DB guarantees a role** (Miguel: the code decides, the DB guarantees): the new role TMP (Temporário), the lowest,
+   is the trigger's default when the code gives none (on canoa by hand since 2026-12-14, with SEP); `RolesAbbr.Temporary`.
+3. **Password recovery** (Beth's report): `elapsed_hours`/`add_hours` (`py_helper.py`) took a `datetime.now()` default,
+   evaluated once at import (a second request sent no e-mail: the token looked active forever); `password_reset.py`
+   passed the dates reversed (every link "expired"); one limit, `EMAIL_RECOVER_TOKEN_EXPIRES_HOURS` (8 h), for the e-mail,
+   the reset and a new request (were 8, 5 and 24 h). A token without a date counts as expired.
+4. **`CanoaBase.get_rows`** (`base.py`): a negative id (an invalid code, `to_id` gives -1) returned the whole table; now no rows.
+5. **The start-up line names the OS user** (`main.py`, `get_os_user` in `py_helper.py`): `as user 'miguel'`, a warning for
+   `root` (with `sudo by '<login>'`).
+6. **E-mail subject with an entity** (`smtp_helper.py`): "Bem-vindo &agrave; Canoa!": the register section's e-mail texts
+   use HTML entities, which only the HTML content renders; the subject and the plain text body are unescaped now.
+   Still open: `gmail_api_helper.py` has the same gap (production uses SMTP).
+   **The reset dialog is wider** (`password_recovery.html.j2`: `dlg-width`, ~700 px; `frm-width` has no CSS, Bootstrap's 500 px).
+7. **Docs:** `file_structure.md`, the folder names `local_storage` and `carranca/spatial_data`.
+8. **VM, by hand (2026-12-14):** `data_tunnel` permissions (group `devs`, default ACL), its leftovers removed;
+   `local-storage` renamed `local_storage` (the Google Drive key was never found), closed to other logins.
+9. **TMP users see only Documents and User** (Miguel, #103): `AppUser.is_temp` (role `TMP`), `JinjaUser.temp`;
+   a menu now takes `if` like an item (`main_menu_helper.py`), Validation, Strategic Sectors and Spatial Data get
+   `"if": {"temp": false}`, menu regenerated; `abort_if_temp_user()` (403) in the 7 routes open to any logged user
+   (`sep_grid`, `sep_log_grid`, `sep_edit`, `spd_grid`, `receive_file`, `received_files_mgmt`, `received_file_download`);
+   the power-only routes already refuse TMP (not power). **Tested** (Miguel, 2026-12-15, canoa_dev: the User menu only).
+10. **`grid_route`'s types** (`routes.py`): `Call_Args` (`str | None` -> `Jinja_Rendered`) matched neither the grids nor the
+   downloads (8 Pylance errors); now `Grid_Show` (`str` -> `Jinja_Rendered`) and `Grid_Download | None` (`str` -> `Flask_Response`),
+   `scm_grid` passes `None` (was `""`, a download there would have called a string). Pylance: 0.
 ---
 
 ## 2026-12-11 — 7.00 out of β; `CANOA_SECRET_KEY` mandatory in production; folder summary on [Ver últimos logs]

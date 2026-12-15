@@ -46,7 +46,9 @@ from ..helpers.route_helper import (
     MTD_BOTH,
 )
 
-Call_Args: TypeAlias = Callable[[str | None], Jinja_Rendered]
+# a grid's functions: `show` (the code of the row to start on) and `download` (the code of the row)
+Grid_Show: TypeAlias = Callable[[str], Jinja_Rendered]
+Grid_Download: TypeAlias = Callable[[str], Flask_Response]
 
 # === module variables ====================================
 bp_private = Blueprint(bp_name(base_route_private), base_route_private, url_prefix="")
@@ -83,6 +85,18 @@ def set_no_cache(response: Flask_Response) -> Flask_Response:
     response.headers["Pragma"] = "no-cache"
     response.headers["Expires"] = "0"
     return response
+
+
+def abort_if_temp_user() -> bool:
+    """403 for a temp (TMP) user: a new user waiting for an administrator's approval sees only Documents and User (#103).
+    Returns False or raises the 403: never True, so it can sit in an `if ... or` without taking that branch.
+    """
+    from ..common.app_context_vars import app_user
+
+    if app_user.is_temp:
+        abort(HTTPStatus.FORBIDDEN)
+
+    return False
 
 
 @bp_private.route("/home")
@@ -172,7 +186,7 @@ def uiact_response(code: str) -> Tuple[Jinja_Rendered, UiActResponse | None]:
     return jHtml, uiact_rsp
 
 
-def grid_route(code: str, editor_name: str, download: Call_Args, show_grid: Call_Args) -> Route_Response:
+def grid_route(code: str, editor_name: str, download: Grid_Download | None, show_grid: Grid_Show) -> Route_Response:
     """
     This func routes calls from a grid or to a grid. 8—|
     see sep_grid & scm_grid
@@ -201,7 +215,7 @@ def grid_route(code: str, editor_name: str, download: Call_Args, show_grid: Call
                 data = uiact_rsp.encode()
                 jHtmlOrResp = _goto(data)
             case UiActResponseKeys.download:
-                jHtmlOrResp = download(uiact_rsp.code)
+                jHtmlOrResp = download(uiact_rsp.code) if download else create_ups_jHtml("This grid has no download.")
             case UiActResponseKeys.delete:
                 jHtmlOrResp = create_ups_jHtml("The `delete` procedure is under development.")
             case UiActResponseKeys.log:
@@ -220,7 +234,7 @@ def sep_grid(code: str = "?"):
     Through this route, the admin user can CRUD seps and display a grid;
     non-power users see the same grid scoped to the seps they manage (Refs #21)
     """
-    if nobody_is_logged():
+    if nobody_is_logged() or abort_if_temp_user():
         return redirect_to(login_route())
     else:
         from .sep_grid import get_sep_grid
@@ -234,7 +248,7 @@ def sep_log_grid(code: str = "?"):
     """
     Through this route, the admin user sees the audit-log history of one SEP
     """
-    if nobody_is_logged():
+    if nobody_is_logged() or abort_if_temp_user():
         return redirect_to(login_route())
     else:
         from .sep_log_grid import get_sep_log_grid
@@ -268,12 +282,12 @@ def sep_edit(code: str = "?"):
     Through this route, the user can edit a SEP
     """
 
-    if nobody_is_logged():
+    if nobody_is_logged() or abort_if_temp_user():
         return redirect_to(login_route())
+    else:
+        from .sep_new_edit import do_sep_edit
 
-    from .sep_new_edit import do_sep_edit
-
-    return do_sep_edit(code)
+        return do_sep_edit(code)
 
 
 @bp_private.route("/scm_export/<code>", methods=MTD_BOTH)
@@ -326,7 +340,7 @@ def scm_grid(code: str = "?"):
 
     from .scm_grid import get_scm_grid
 
-    return grid_route(code, "scm_edit", "", get_scm_grid)
+    return grid_route(code, "scm_edit", None, get_scm_grid)
 
 
 @bp_private.route("/scm_edit/<code>", methods=MTD_BOTH)
@@ -354,13 +368,13 @@ def spd_grid(code: str = "?"):
     Through this route, any logged-in user can view/download spatial data files;
     insert/edit is further gated by /spd_edit's own is_power check.
     """
-    if nobody_is_logged():
+    if nobody_is_logged() or abort_if_temp_user():
         return redirect_to(login_route())
+    else:
+        from .spd_grid import get_spd_grid
+        from .spd_download import download_rec
 
-    from .spd_grid import get_spd_grid
-    from .spd_download import download_rec
-
-    return grid_route(code, "spd_edit", download_rec, get_spd_grid)
+        return grid_route(code, "spd_edit", download_rec, get_spd_grid)
 
 
 @bp_private.route("/log_file/<name>", methods=[MTD_GET])
@@ -424,7 +438,7 @@ def receive_file():
     Part of Canoa `Data Validation` Processes
     """
 
-    if nobody_is_logged():
+    if nobody_is_logged() or abort_if_temp_user():
         return redirect_to(login_route())
     else:
         from .validate_file import validate_file
@@ -443,7 +457,7 @@ def received_files_mgmt():
     When the user is power_user, he can request files from an other user_id
     """
 
-    if nobody_is_logged():
+    if nobody_is_logged() or abort_if_temp_user():
         return redirect_to(login_route())
     elif is_method_get():
         return redirect_to(login_route())
@@ -463,7 +477,7 @@ def received_file_download():
     Through this route, the user request to download one of the files
     he has send for validation or it's generated report.
     """
-    if nobody_is_logged():
+    if nobody_is_logged() or abort_if_temp_user():
         return redirect_to(login_route())
     else:
         from .received_files.download_record import download_rec
@@ -530,7 +544,7 @@ def email_addr_hub(uid: str = "") -> Route_Response:
 
     def __does_user_need_token(user_rec: User) -> bool:
         if is_str_none_or_empty(user_rec.verify_email_token):
-            # Yes, user has no token
+            # Yes, because the user has no token
             return True
 
         from .access_control.email_addr_process import has_token_expired

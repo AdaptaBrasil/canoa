@@ -48,6 +48,7 @@ class AppUser:
             self.is_adm = False
             self.is_support = False
             self.is_power = False
+            self.is_temp = False
         else:
             sidekick.display.debug(f"{self.__class__.__name__} was created.")
             self.lang = current_user.lang
@@ -66,6 +67,8 @@ class AppUser:
             self.is_support: bool = self.role_abbr == RolesAbbr.Support.value
             # power: by role only (a power by username let anyone who registered a free name, eg "Mauro", in; 2026-12-03)
             self.is_power: bool = self.is_adm or self.is_support
+            # temp: a new user waiting for an administrator's approval, sees only Documents and User (#103, 2026-12-15)
+            self.is_temp: bool = self.role_abbr == RolesAbbr.Temporary.value
 
     @property
     def seps(self) -> "UserSepList":

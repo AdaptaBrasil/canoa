@@ -1,11 +1,14 @@
 {
-  "_about": "Canoa's navbar menu: the structure (routes, who sees what, order) with a placeholder for each text. The texts themselves are strings of the DB, ui_items section appMenu: \"{{name}}\" is the string `name` (an item's tooltip is `<key>Title`); any other {{ ... }} is Jinja of the template (eg {{ j_user.name }}). show: all | power | user (= not power); if: j_user's attributes that must match; items_if: the template variable that gates a menu's items; toggle_class: extra class of the menu's toggle ({{sep_menu_class}}); active_also: routes of pages that belong to a menu without an item of their own. tools/main_menu_writer.py writes templates/includes/main_menu.html.j2 from it (see helpers/main_menu_helper.py).",
+  "_about": "Canoa's navbar menu: the structure (routes, who sees what, order) with a placeholder for each text. The texts themselves are strings of the DB, ui_items section appMenu: \"{{name}}\" is the string `name` (an item's tooltip is `<key>Title`); any other {{ ... }} is Jinja of the template (eg {{ j_user.name }}). show: all | power | user (= not power); if: j_user's attributes that must match (a menu's too, eg temp: false hides it from a TMP user); items_if: the template variable that gates a menu's items; toggle_class: extra class of the menu's toggle ({{sep_menu_class}}); active_also: routes of pages that belong to a menu without an item of their own. tools/main_menu_writer.py writes templates/includes/main_menu.html.j2 from it (see helpers/main_menu_helper.py).",
   "menus": [
     {
       "key": "validate",
       "id": "menu-validate",
       "text": "{{validate}}",
       "show": "all",
+      "if": {
+        "temp": false
+      },
       "items_if": "nav_sub_menu",
       "items": [
         {
@@ -42,6 +45,9 @@
       "id": "menu-strategicSector",
       "text": "{{strategicSector}}",
       "show": "all",
+      "if": {
+        "temp": false
+      },
       "toggle_class": "{{sep_menu_class}}",
       "active_also": [
         {
@@ -134,6 +140,9 @@
       "id": "menu-spatialdata",
       "text": "{{spatialData}}",
       "show": "all",
+      "if": {
+        "temp": false
+      },
       "items": [
         {
           "key": "spdInsert",

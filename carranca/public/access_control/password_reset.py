@@ -23,9 +23,9 @@ from ...common.app_error_assistant import AppStumbled, ModuleErrorCode
 def password_reset(token):
     from ...common.app_context_vars import sidekick
 
-    def __is_token_valid(time_stamp: datetime, max: int) -> bool:
-        hours = elapsed_hours(datetime.now(), time_stamp)
-        return 0 <= hours <= max
+    def __is_token_valid(time_stamp: datetime | None, max_hours: int) -> bool:
+        # the token's age, from its creation to now (2026-12-15: the dates were reversed, every link "expired")
+        return time_stamp is not None and 0 <= elapsed_hours(time_stamp) <= max_hours
 
     jHtml, is_get, ui_db_texts, task_code = init_response_vars(ModuleErrorCode.ACCESS_CONTROL_PW_RESET)
     fform = ChangePassword()
@@ -57,7 +57,7 @@ def password_reset(token):
             ui_db_texts.set_msg_error("passwordsAreDifferent")
         elif (record_to_update := User.get_where(recover_email_token=token_str)) is None:
             ui_db_texts.set_msg_fatal("invalidToken")
-        elif not __is_token_valid(record_to_update.recover_email_token_at, 5):
+        elif not __is_token_valid(record_to_update.recover_email_token_at, sidekick.config.EMAIL_RECOVER_TOKEN_EXPIRES_HOURS):
             ui_db_texts.set_msg_fatal("expiredToken")
         else:
             task_code += 1  # 4

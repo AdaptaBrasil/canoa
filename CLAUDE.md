@@ -55,6 +55,12 @@ on a Linux VM (production runs only on Linux; Windows is for development). Built
   `sepLogGrid.jsonOperation` (grid cells show plain text), `scmNewEdit.nameInputPattern` (a regex in an attribute).
 - **URL sentinels:** `add="!--"`, `null="!~~"`, `show="!@@"`; `!@@_<code>` = show a grid on that row.
   Composite key separator is `_` (not `:`).
+- **Error codes = module + step** (Miguel's design, and a gem: a user's "[Código 128]" points straight to the line,
+  no need to reproduce the error): each module has a range in `ModuleErrorCode` (`common/app_error_assistant.py`,
+  eg register 120..129, 128 = step 8), and its code counts its steps with `task_code += n  # N`.
+  **Every review checks** that each step that can fail has its increment (code added later is where they go
+  missing), that the highest step stays inside the range (register's step 10 would read as 130, the password
+  change), and that the range comment next to the enum member (`# 1-09`) is up to date.
 
 ---
 

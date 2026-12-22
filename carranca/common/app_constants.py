@@ -16,7 +16,7 @@ app_constants.py
 APP_NAME = "Canoa"
 
 # major.minor (with a β until 6.30)
-APP_VERSION = "7.01"  # 2026-12-15
+APP_VERSION = "7.02"  # 2026-12-22
 
 # production DB schema; on any other (e.g. canoa_dev) the navbar brand shows the schema name
 APP_SCHEMA = "canoa"

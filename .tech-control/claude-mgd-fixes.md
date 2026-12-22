@@ -168,6 +168,15 @@ r. **Local e-mail links** (noted 2026-12-15): `.vscode/launch.json` sets `CANOA_
 
 ---
 
+## 2026-12-22 — 7.02: no misleading `SQLALCHEMY_DATABASE_URI` error when `CANOA_DB_*` builds the URI
+
+1. **`DynamicConfig.py`** (8f0cdff of `fix/db-uri-empty-warning`, raised by Miguel on PR #101, brought to master):
+   an empty `CANOA_SQLALCHEMY_DATABASE_URI` with `CANOA_DB_HOST` set no longer logs "has no default value", because
+   `_db_uri_from_params` builds the URI right after; without `CANOA_DB_HOST` the error is still shown.
+   `get_envvar` moves to the module's imports.
+
+---
+
 ## 2026-12-15 — 7.01: the first production bugs (register, password recovery), who started Canoa
 
 1. **`/register`, security** (`register.py`): the new user is built from username, e-mail and password only; `User(**request.form)`

@@ -282,7 +282,7 @@ bugged copy to `log_files/`.
 
 ## Test switches: code constants, debug only
 
-Three constants let you test the validation flow on a PC without the real validator or the real files. Each is
+Five constants let you test the validation flow on a PC without the real validator, the real files, the SEP's manager or e-mail. Each is
 set **in the code** (not an env var, not a config file) and is **ignored outside debug**, so a value left on
 by mistake never reaches production.
 
@@ -291,6 +291,8 @@ by mistake never reaches production.
 | `USE_FAKE_VALIDATOR` | `ValidateProcessConfig` | an upload or revalidation runs `run_fake_validate.bat`/`.sh` instead of `run_validate.*`: no data_validate needed, a fake report (stdout JSON + padded pdf) |
 | `USE_FAKE_REVALIDATION` | `private/sep_validate.py` | [Revalidar] runs nothing and shows an info message: to test the grid (eg back on the SEP) |
 | `VALIDATE_PROCESS_DEBUGGING` | `ValidateProcessConfig` | `check_stored` (check.py) skips the stored file's size + CRC32: a revalidation gets past the stand-in files of a PC's `user_files/uploaded` |
+| `USE_ALL_SEPS_FOR_POWER` | `common/app_context_vars.py` | an adm/support user gets every SEP (eg on the upload page), not only his own: to upload for a SEP managed by another user, whose manager stays the same |
+| `KEEP_REPORT_NO_EMAIL` | `ValidateProcessConfig` | no report e-mail: the report is copied to the log folder (`LOG_FILE_PATH`, eg `carranca/log_files/report_<yyyymmdd-hhmmss>_<name>.pdf`), its path is in the log (the console) |
 
 Production (Linux, never debugging) always runs `run_validate.sh`, the real validator.
 

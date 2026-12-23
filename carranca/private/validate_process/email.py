@@ -7,6 +7,7 @@ Sixth and final step:
             - SEP has a manager: the manager, cc adm
             - SEP has no manager: adm, no cc
             - no manager & no adm: the user who started it
+    Debug with `KEEP_REPORT_NO_EMAIL`: no email, the report is copied to the log folder.
 
 Part of Canoa `File Validation` Processes
 
@@ -16,6 +17,8 @@ mgd
 
 # cSpell:ignore
 
+import shutil
+from os import path
 from typing import Any, Tuple
 
 from .Cargo import Next_Cargo, Cargo
@@ -66,6 +69,14 @@ def email(cargo: Cargo, user_report_full_name: str) -> Next_Cargo:
         }
 
         task_code += 1  # 2
+        if cargo.validate_process_cfg.keep_report_no_email:  # debug only, see ValidateProcessConfig
+            stamp = now().strftime("%Y%m%d-%H%M%S")
+            local_copy = path.join(sidekick.config.LOG_FILE_PATH, f"report_{stamp}_{path.basename(user_report_full_name)}")
+            shutil.copyfile(user_report_full_name, local_copy)
+            cargo.report_sent_to = local_copy
+            sidekick.display.warn(f"{proc}KEEP_REPORT_NO_EMAIL: no email, the {what} report was copied to [{local_copy}].")
+            return cargo.update(0, "uploadFileEmail_failed", "")
+
         send_email(recipients, cargo.email_texts, email_body_params, user_report_full_name)
         # only the addresses ("email,name" items, ";" separated)
         cargo.report_sent_to = ", ".join(item.split(",")[0].strip() for item in recipients.to.list())

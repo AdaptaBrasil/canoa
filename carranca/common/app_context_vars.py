@@ -104,6 +104,11 @@ def __get_jinja_user() -> Optional["JinjaUser"]:
 
 # User SEPs
 # -----------
+# ⚠️ True ONLY to test an upload of a SEP managed by another user (eg a report's sector): an adm/support user gets
+# every SEP, its manager stays the same; ignored outside debug, so never in production
+USE_ALL_SEPS_FOR_POWER = False
+
+
 # IMPROVEMENT: make this an ajax call
 def __prepare_user_seps() -> "UserSepsRtn":
 
@@ -113,9 +118,11 @@ def __prepare_user_seps() -> "UserSepsRtn":
     from ..models.private.mgmt_seps_user import MgmtSepsUser
 
     user_id: int = current_user.id if is_anyone_logged() else -1
+    app_user_now = __get_app_user()
+    all_seps = USE_ALL_SEPS_FOR_POWER and local_sidekick().config.APP_DEBUGGING and app_user_now is not None and app_user_now.is_power
 
     try:
-        sep_usr_rows = MgmtSepsUser.get_user_sep_list(user_id)
+        sep_usr_rows = MgmtSepsUser.get_sep_list() if all_seps else MgmtSepsUser.get_user_sep_list(user_id)
     except Exception as e:
         return str(e)
 
@@ -125,6 +132,8 @@ def __prepare_user_seps() -> "UserSepsRtn":
         item.icon_url = do_icon_get_url(item.icon_file_name, item.id)
         seps.append(item)
 
+    if all_seps:
+        local_sidekick().display.warn(f"USE_ALL_SEPS_FOR_POWER: {len(seps)} SEP(s), every one, for a power user (debug only).")
     local_sidekick().display.debug(f"user_seps created: {len(seps)} item(s).")
     return seps
 

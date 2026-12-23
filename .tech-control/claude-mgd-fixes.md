@@ -168,6 +168,22 @@ r. **Local e-mail links** (noted 2026-12-15): `.vscode/launch.json` sets `CANOA_
 
 ---
 
+## 2026-12-23 — 7.03: test switches `USE_ALL_SEPS_FOR_POWER` and `KEEP_REPORT_NO_EMAIL` (debug only); `report_email_cc` fix
+
+1. **`USE_ALL_SEPS_FOR_POWER`** (`app_context_vars.py`): in debug an adm/support user gets every SEP (`get_sep_list`),
+   eg to upload for a SEP managed by another user without moving it (Mauro, a report of `Canoa/tttt tetet`, bethgoltz).
+2. **`KEEP_REPORT_NO_EMAIL`** (`ValidateProcessConfig`, `email.py` step 2): in debug no report e-mail, the pdf is copied to
+   `LOG_FILE_PATH` (`report_<yyyymmdd-hhmmss>_<name>`); `email_sent` stays unset. A failing copy is code 7 (2 + 5).
+3. **Committed `False`**, and `USE_FAKE_VALIDATOR` too (master had it `True`): `True` only in a local copy.
+   Documented in `docs/run-canoa.md` and CLAUDE.md.
+4. **Fix, `report_email_cc`** (`ValidateProcessConfig`): it was set only when `CANOA_EMAIL_REPORT_CC` existed; without it
+   `email.py` step 1 failed (`no attribute 'report_email_cc'`), every upload ended with code 276 (a PC without the variable;
+   production has it). Now `""` by default (`RecipientsDic` takes an empty cc).
+5. **Tested** (Mauro, 2026-12-22/23, canoa_dev, the real data_validate): SEP 56 (bethgoltz's) listed for mauro.assis,
+   two uploads ended with code 0, the report pdf copied to `log_files`, no e-mail.
+
+---
+
 ## 2026-12-22 — 7.02: no misleading `SQLALCHEMY_DATABASE_URI` error when `CANOA_DB_*` builds the URI
 
 1. **`DynamicConfig.py`** (8f0cdff of `fix/db-uri-empty-warning`, raised by Miguel on PR #101, brought to master):

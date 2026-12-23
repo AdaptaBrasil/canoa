@@ -45,7 +45,10 @@ class ValidateProcessConfig:
     # ⚠️ True ONLY while testing/merging process.py & rv_process.py: modules may skip checks (eg check_stored size & crc32)
     VALIDATE_PROCESS_DEBUGGING = False
     # ⚠️ True to run run_fake_validate.* (dev without data_validate); ignored outside debug, so never in production
-    USE_FAKE_VALIDATOR = True
+    USE_FAKE_VALIDATOR = False
+    # ⚠️ True to keep the report on this PC (a copy in the log folder, LOG_FILE_PATH) and send no email (eg no SMTP);
+    # ignored outside debug, so never in production
+    KEEP_REPORT_NO_EMAIL = False
 
     class SpdDataExport(IntEnum):
         NONE = 0
@@ -82,10 +85,10 @@ class ValidateProcessConfig:
         _debug = ValidateProcessConfig._debug_process  # hard coded debug flag
         self.debug_process = debug if _debug is None else bool(_debug)
         self.validate_process_debugging = debug and ValidateProcessConfig.VALIDATE_PROCESS_DEBUGGING  # never in production
+        self.keep_report_no_email = debug and ValidateProcessConfig.KEEP_REPORT_NO_EMAIL  # never in production
         self.stdout_result_pattern = r"<\{\"data_validate\":.*?}>"
-        # reports's email cc recipients
-        if cc := get_envvar("EMAIL_REPORT_CC"):
-            self.report_email_cc = cc
+        # reports's email cc recipients ("" without CANOA_EMAIL_REPORT_CC: the attribute was missing, email.py failed, code 276)
+        self.report_email_cc: str = get_envvar("EMAIL_REPORT_CC") or ""
 
 
 # eof

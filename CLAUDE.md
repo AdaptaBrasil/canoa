@@ -142,7 +142,7 @@ on a Linux VM (production runs only on Linux; Windows is for development). Built
   are the fake (stdout JSON + fake pdf). `ValidateProcessConfig.dv_app.batch` picks one. `submit.py` rejects
   reports under 200 bytes.
 - **Test switches** (code constants, ignored outside debug): `USE_FAKE_VALIDATOR`, `USE_FAKE_REVALIDATION`,
-  `VALIDATE_PROCESS_DEBUGGING` — see `docs/run-canoa.md`.
+  `VALIDATE_PROCESS_DEBUGGING`, `USE_ALL_SEPS_FOR_POWER`, `KEEP_REPORT_NO_EMAIL` — see `docs/run-canoa.md`.
 
 ### Spatial Data (`spatial_data_file.py`)
 
